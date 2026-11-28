@@ -65,26 +65,36 @@ export async function listCareerPaths({ category, difficulty, search, page = 1, 
   }
 
   const where = { isActive: true };
-  if (category && category !== 'ALL') where.category = category;
-  if (difficulty && difficulty !== 'ALL') where.difficultyLevel = difficulty;
-  if (search) {
-    where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-    ];
+  if (category && category !== 'ALL' && category !== 'undefined' && category !== 'null') {
+    where.category = category;
   }
+  if (difficulty && difficulty !== 'ALL' && difficulty !== 'undefined' && difficulty !== 'null') {
+    where.difficultyLevel = difficulty;
+  }
+  if (search && search !== 'undefined' && search !== 'null') {
+    const cleanSearch = String(search).trim();
+    if (cleanSearch) {
+      where.OR = [
+        { title: { contains: cleanSearch, mode: 'insensitive' } },
+        { description: { contains: cleanSearch, mode: 'insensitive' } },
+      ];
+    }
+  }
+
+  const safeLimit = Math.max(1, Math.min(parseInt(limit, 10) || 20, 100));
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
 
   const [total, paths] = await Promise.all([
     prisma.careerPath.count({ where }),
     prisma.careerPath.findMany({
       where,
-      skip: (page - 1) * limit,
-      take: limit,
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
       orderBy: { title: 'asc' },
     }),
   ]);
 
-  return { paths, total, page, limit, totalPages: Math.ceil(total / limit) };
+  return { paths, total, page: safePage, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) };
 }
 
 /**
@@ -286,36 +296,69 @@ export async function listOpportunities({
     where.isOpen = true;
   }
 
-  if (companyId) where.companyId = companyId;
-  if (type && type !== 'All Types' && type !== 'ALL') where.type = type;
-  if (category && category !== 'ALL') where.category = category;
-  if (workplaceType && workplaceType !== 'All Workplaces' && workplaceType !== 'ALL') {
-    where.workplaceType = workplaceType.toUpperCase();
-  }
-  if (location && location !== 'ALL') {
-    where.location = { contains: location, mode: 'insensitive' };
-  }
-  if (skills) {
-    const skillList = Array.isArray(skills) ? skills : [skills];
-    where.skills = { hasSome: skillList };
-  }
-  if (search) {
-    where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-      { location: { contains: search, mode: 'insensitive' } },
-    ];
+  if (companyId && companyId !== 'undefined' && companyId !== 'null') {
+    where.companyId = companyId;
   }
 
+  const VALID_TYPES = ['INTERNSHIP', 'FULL_TIME', 'PART_TIME', 'CONTRACT'];
+  if (type && type !== 'All Types' && type !== 'ALL' && type !== 'undefined' && type !== 'null') {
+    const normalizedType = String(type).toUpperCase();
+    if (VALID_TYPES.includes(normalizedType)) {
+      where.type = normalizedType;
+    }
+  }
+
+  if (category && category !== 'ALL' && category !== 'undefined' && category !== 'null') {
+    where.category = category;
+  }
+
+  const VALID_WORKPLACES = ['REMOTE', 'HYBRID', 'ONSITE'];
+  if (workplaceType && workplaceType !== 'All Workplaces' && workplaceType !== 'ALL' && workplaceType !== 'undefined' && workplaceType !== 'null') {
+    const normalizedWp = String(workplaceType).toUpperCase();
+    if (VALID_WORKPLACES.includes(normalizedWp)) {
+      where.workplaceType = normalizedWp;
+    }
+  }
+
+  if (location && location !== 'ALL' && location !== 'undefined' && location !== 'null') {
+    where.location = { contains: location, mode: 'insensitive' };
+  }
+
+  if (skills && skills !== 'undefined' && skills !== 'null') {
+    const skillList = (Array.isArray(skills) ? skills : [skills]).filter(
+      (s) => s && s !== 'undefined' && s !== 'null'
+    );
+    if (skillList.length > 0) {
+      where.skills = { hasSome: skillList };
+    }
+  }
+
+  if (search && search !== 'undefined' && search !== 'null') {
+    const cleanSearch = String(search).trim();
+    if (cleanSearch) {
+      where.OR = [
+        { title: { contains: cleanSearch, mode: 'insensitive' } },
+        { description: { contains: cleanSearch, mode: 'insensitive' } },
+        { location: { contains: cleanSearch, mode: 'insensitive' } },
+      ];
+    }
+  }
+
+  const ALLOWED_SORT_FIELDS = ['createdAt', 'updatedAt', 'deadline', 'title'];
+  const safeSortBy = ALLOWED_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
+  const safeSortOrder = sortOrder === 'asc' ? 'asc' : 'desc';
+  const safeLimit = Math.max(1, Math.min(parseInt(limit, 10) || 10, 100));
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+
   const orderBy = {};
-  orderBy[sortBy] = sortOrder;
+  orderBy[safeSortBy] = safeSortOrder;
 
   const [total, rawOpportunities] = await Promise.all([
     prisma.opportunity.count({ where }),
     prisma.opportunity.findMany({
       where,
-      skip: (page - 1) * limit,
-      take: limit,
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
       orderBy,
       include: {
         _count: { select: { applications: true } },
@@ -776,10 +819,13 @@ export async function getCompanyApplications(companyId, { opportunityId, status,
     ];
   }
 
+  const safeLimit = Math.max(1, Math.min(parseInt(limit, 10) || 50, 100));
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+
   return prisma.application.findMany({
     where,
-    skip: (page - 1) * limit,
-    take: limit,
+    skip: (safePage - 1) * safeLimit,
+    take: safeLimit,
     include: {
       opportunity: {
         select: {

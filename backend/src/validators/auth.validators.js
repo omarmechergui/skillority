@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeOptionalHttpUrlSchema } from '../utils/validation.js';
 
 export const registerStudentSchema = z.object({
   email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
@@ -73,7 +74,7 @@ export const companyOnboardingSchema = z.object({
   companyDescription: z.string().max(1000).optional(),
   industry: z.string().max(100).optional(),
   companySize: z.string().max(50).optional(),
-  website: z.string().url('Please enter a valid URL').or(z.literal('')).optional(),
+  website: safeOptionalHttpUrlSchema('Website'),
   bio: z.string().max(500).optional(),
 });
 

@@ -126,7 +126,7 @@ export default function StudentDashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Streak Counter */}
             <div className="flex items-center gap-2 px-4 py-2.5 bg-orange-50/80 border border-orange-200/60 rounded-xl text-orange-800">
               <Flame className="w-5 h-5 text-orange-600 fill-orange-500 animate-pulse" />
@@ -152,7 +152,7 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="p-4 sm:p-5 flex items-center gap-4">
             <div className="p-3 bg-blue-50 text-primary rounded-xl">
               <BookOpen className="w-5 h-5" />
@@ -275,7 +275,7 @@ export default function StudentDashboardPage() {
                           : 'bg-white border-border hover:border-blue-200'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <div className={mission.completed ? 'text-emerald-500' : 'text-slate-300'}>
                           <CheckCircle2 className="w-5 h-5" />
                         </div>

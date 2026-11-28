@@ -7,6 +7,7 @@ export const messagingApi = {
     api.post(`/messages/conversations/${conversationId}`, { recipientId, content }),
   getNotifications: () => api.get('/messages/notifications'),
   markNotificationRead: (id) => api.patch(`/messages/notifications/${id}/read`, {}),
+  markAllNotificationsRead: () => api.patch('/messages/notifications/read-all', {}),
 };
 
 export default messagingApi;

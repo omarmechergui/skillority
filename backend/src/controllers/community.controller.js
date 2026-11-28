@@ -1,11 +1,12 @@
 import * as communityService from '../services/community.service.js';
+import { sanitizeQueryString } from '../utils/validation.js';
 
 export async function listPosts(req, res, next) {
   try {
     const { tag, search, page, limit } = req.query;
     const result = await communityService.listPosts({
-      tag,
-      search,
+      tag: sanitizeQueryString(tag),
+      search: sanitizeQueryString(search),
       page: Number(page) || 1,
       limit: Number(limit) || 10,
     });

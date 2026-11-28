@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
+import { walletApi } from '@/lib/api';
 import {
   studentNav,
   companyNav,
@@ -60,6 +61,47 @@ export function DashboardShell({
     ? String(rawRole).toUpperCase()
     : 'STUDENT';
   const isStudent = activeRole === 'STUDENT';
+
+  // Live Wallet Balance State (Synchronized across Header, Dashboard, Wallet, Course pages)
+  const [localCoins, setLocalCoins] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    if (isStudent && user && (user.wallet?.balance === undefined || user.wallet?.balance === null)) {
+      walletApi
+        .getBalance()
+        .then((res) => {
+          if (!mounted) return;
+          const bal = res.data?.balance ?? res.data?.wallet?.balance;
+          if (typeof bal === 'number') {
+            setLocalCoins(bal);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      mounted = false;
+    };
+  }, [isStudent, user]);
+
+  useEffect(() => {
+    const handleWalletUpdated = (e) => {
+      if (typeof e.detail?.balance === 'number') {
+        setLocalCoins(e.detail.balance);
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('skillority:wallet-updated', handleWalletUpdated);
+      return () => window.removeEventListener('skillority:wallet-updated', handleWalletUpdated);
+    }
+  }, []);
+
+  const coinBalance =
+    typeof localCoins === 'number'
+      ? localCoins
+      : typeof user?.wallet?.balance === 'number'
+      ? user.wallet.balance
+      : 0;
 
   // Resolve role title and default nav items per role
   const resolvedRoleTitle =
@@ -162,7 +204,7 @@ export function DashboardShell({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100/80 text-amber-900 text-xs font-semibold hover:bg-amber-200/80 transition-colors shadow-xs"
               >
                 <Coins className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
-                <span>480 Coins</span>
+                <span>{coinBalance} Coins</span>
               </Link>
 
               {/* Quick Search */}
@@ -213,6 +255,7 @@ export function DashboardShell({
               {/* Mobile menu toggle */}
               <button
                 type="button"
+                aria-label="Toggle navigation menu"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="md:hidden p-1.5 text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100"
               >
@@ -223,7 +266,20 @@ export function DashboardShell({
 
           {/* Mobile Drawer */}
           {mobileMenuOpen && (
-            <div className="md:hidden border-t border-border bg-white px-4 py-3 space-y-1">
+            <div className="md:hidden border-t border-border bg-white px-4 py-3 space-y-1 shadow-lg">
+              {/* Mobile Quick Balance */}
+              <Link
+                href="/student/wallet"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200/60 text-amber-900 text-xs font-semibold mb-2"
+              >
+                <div className="flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-amber-600 fill-amber-500" />
+                  <span>Wallet Balance</span>
+                </div>
+                <span>{coinBalance} Coins</span>
+              </Link>
+
               {studentTopNav.map((item, idx) => {
                 const isActive =
                   pathname === item.href || (item.href !== '/student/dashboard' && pathname.startsWith(item.href));
@@ -241,6 +297,28 @@ export function DashboardShell({
                   </Link>
                 );
               })}
+
+              <div className="pt-2 mt-2 border-t border-border space-y-1">
+                <Link
+                  href="/student/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  <User className="w-4 h-4 text-slate-400" />
+                  <span>My Profile</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logoutUser().then(() => router.push('/auth/signin'));
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 text-left"
+                >
+                  <LogOut className="w-4 h-4 text-red-500" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
           )}
         </header>
@@ -272,6 +350,15 @@ export function DashboardShell({
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </header>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 md:hidden"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Sidebar Navigation */}
       <aside

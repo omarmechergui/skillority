@@ -23,6 +23,8 @@ import {
   Circle,
   MessageSquare,
   ArrowLeft,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 export default function StudentMessagesPage() {
@@ -32,54 +34,95 @@ export default function StudentMessagesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [messageInput, setMessageInput] = useState('');
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
 
   useEffect(() => {
     async function loadConversations() {
+      setLoading(true);
+      setError(null);
       try {
         const res = await messagingApi.getConversations();
-        if (res.data?.data && res.data.data.length > 0) {
-          const liveConvs = res.data.data.map(msg => ({
-            id: msg.conversationId,
-            user: {
-              id: msg.sender?.id,
-              name: [msg.sender?.profile?.firstName, msg.sender?.profile?.lastName].filter(Boolean).join(' ') || 'User',
-              role: 'Member',
-              avatar: msg.sender?.profile?.avatar || '/images/default-avatar.png',
-              isOnline: false,
-            },
-            lastMessage: msg.content,
-            lastMessageTime: new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            unreadCount: msg.isRead ? 0 : 1,
-            messages: [],
-          }));
-          setConversations(liveConvs);
-          if (liveConvs.length > 0) setActiveConvId(liveConvs[0].id);
+        if (res.error) {
+          setError(res.error.message || 'Failed to load conversations');
+          setConversations([]);
+          return;
         }
-      } catch {
-        // Safe empty fallback
+
+        const rawConvs = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray(res.data?.data) ? res.data.data : []);
+
+        if (rawConvs && rawConvs.length > 0) {
+          const liveConvs = rawConvs.map(msg => {
+            const isUserSender = msg.senderId === user?.id || msg.sender?.id === user?.id;
+            const other = isUserSender
+              ? (msg.otherParticipant || msg.sender)
+              : (msg.sender || msg.otherParticipant);
+            const otherName = other?.profile
+              ? [other.profile.firstName, other.profile.lastName].filter(Boolean).join(' ')
+              : (other?.companyName || other?.email || 'User');
+            const otherRole = other?.role === 'COMPANY'
+              ? 'Recruiter'
+              : (other?.role === 'INSTRUCTOR' ? 'Instructor' : 'Student');
+            const otherAvatar = other?.profile?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80';
+            const recipientId = isUserSender ? msg.recipientId : msg.senderId;
+
+            return {
+              id: msg.conversationId,
+              recipientId,
+              user: {
+                id: other?.id || recipientId,
+                name: otherName,
+                role: otherRole,
+                avatar: otherAvatar,
+                isOnline: true,
+              },
+              lastMessage: msg.content,
+              lastMessageTime: msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recently',
+              unreadCount: (!msg.isRead && !isUserSender) ? 1 : 0,
+              messages: [],
+            };
+          });
+          setConversations(liveConvs);
+          if (liveConvs.length > 0 && !activeConvId) {
+            setActiveConvId(liveConvs[0].id);
+          }
+        } else {
+          setConversations([]);
+        }
+      } catch (err) {
+        setError(err.message || 'Failed to load conversations');
+        setConversations([]);
+      } finally {
+        setLoading(false);
       }
     }
     loadConversations();
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!activeConvId) return;
     async function loadMessages() {
       try {
         const res = await messagingApi.getMessages(activeConvId);
-        if (res.data?.data) {
+        const rawMsgs = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray(res.data?.data) ? res.data.data : []);
+
+        if (Array.isArray(rawMsgs)) {
           setConversations(prev =>
             prev.map(c => {
               if (c.id === activeConvId) {
                 return {
                   ...c,
-                  messages: res.data.data.map(m => ({
+                  messages: rawMsgs.map(m => ({
                     id: m.id,
                     senderId: m.senderId,
                     text: m.content,
-                    time: new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    time: m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recently',
                   })),
                 };
               }
@@ -129,8 +172,27 @@ export default function StudentMessagesPage() {
     setMessageInput('');
 
     try {
-      const recipientId = activeConv?.user?.id || activeConvId;
-      await messagingApi.sendMessage(activeConvId, recipientId, msgText);
+      const recipientId = activeConv?.recipientId || (activeConv?.user?.id !== user?.id ? activeConv?.user?.id : activeConv?.recipientId);
+      const res = await messagingApi.sendMessage(activeConvId, recipientId, msgText);
+      const savedMsg = res.data?.data || res.data;
+      if (savedMsg) {
+        setConversations(prev =>
+          prev.map(c => {
+            if (c.id === activeConvId) {
+              return {
+                ...c,
+                messages: c.messages.map(m => m.id === newMessage.id ? {
+                  id: savedMsg.id || m.id,
+                  senderId: savedMsg.senderId || m.senderId,
+                  text: savedMsg.content || m.text,
+                  time: savedMsg.createdAt ? new Date(savedMsg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : m.time,
+                } : m),
+              };
+            }
+            return c;
+          })
+        );
+      }
     } catch {
       // Message already shown optimistically
     }
@@ -182,7 +244,19 @@ export default function StudentMessagesPage() {
 
             {/* Conversation Threads */}
             <div className="flex-1 overflow-y-auto divide-y divide-border/60">
-              {filteredConversations.length === 0 ? (
+              {loading ? (
+                <div className="p-8 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  <span>Loading conversations...</span>
+                </div>
+              ) : error ? (
+                <div className="p-6 text-center text-xs text-rose-500 space-y-2">
+                  <p>{error}</p>
+                  <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : filteredConversations.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400">
                   No conversation threads found.
                 </div>

@@ -57,12 +57,14 @@ export function calculateRewardedAdCoins() {
 }
 
 function getAdSecret() {
-  return (
+  const secret =
     process.env.AD_REWARD_SECRET ||
     process.env.JWT_ACCESS_SECRET ||
-    process.env.JWT_SECRET ||
-    'ad-reward-verification-secret-32-chars-long'
-  );
+    process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('CRITICAL SECURITY FAILURE: AD_REWARD_SECRET or JWT_ACCESS_SECRET (32+ chars) is required.');
+  }
+  return secret;
 }
 
 /**

@@ -13,6 +13,9 @@ import {
 import {
   listCourses,
   getCourse,
+  getInstructorDashboard,
+  listInstructorStudents,
+  getInstructorStudent,
   createCourse,
   updateCourse,
   deleteCourse,
@@ -25,6 +28,11 @@ import {
 } from '../controllers/course.controller.js';
 
 const router = Router();
+
+// Instructor-scoped dashboard and student directory (must be declared before /:id)
+router.get('/instructor/dashboard', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), getInstructorDashboard);
+router.get('/instructor/students', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), listInstructorStudents);
+router.get('/instructor/students/:studentId', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), getInstructorStudent);
 
 // Public course browsing (optionalAuth attaches verified user if authenticated)
 router.get('/', optionalAuth, listCourses);

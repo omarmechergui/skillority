@@ -639,3 +639,403 @@ export const COMPANIES_DATA = [
     ]
   }
 ];
+
+const EXTRA_OPPORTUNITIES_BY_COMPANY = {
+  'InstaDeep Tunisia': [
+    {
+      title: 'Senior MLOps Platform Engineer',
+      description: 'Architect multi-cluster Kubernetes training pipelines and automated model registry workflows for bio-AI and logistics products.',
+      type: 'FULL_TIME',
+      category: 'Cloud & DevOps',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Kubernetes', 'Docker', 'Python', 'Terraform', 'AWS'],
+      optionalSkills: ['ArgoCD', 'Prometheus & Grafana', 'Linux'],
+      educationalRequirements: 'Engineering Degree in Computer Science or Infrastructure with 3+ years production experience.',
+      experienceLevel: 'Senior (3-5 years)',
+      responsibilities: [
+        'Manage GPU workload orchestration across hybrid cloud clusters.',
+        'Build CI/CD automation for reproducible ML experiments.',
+        'Monitor latency, throughput, and cost telemetry.'
+      ],
+      benefits: ['Hybrid flexibility', 'Conference & GPU budget', 'Comprehensive health plan'],
+      stipend: '4,800 - 6,200 TND / month',
+      status: 'DRAFT',
+      isOpen: false
+    },
+    {
+      title: 'Applied NLP Research Intern (Winter Cohort)',
+      description: 'Evaluate multilingual Arabic-French LLM fine-tuning pipelines using LoRA and synthetic evaluation harnesses.',
+      type: 'INTERNSHIP',
+      category: 'Data Science & AI',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: '4 months',
+      skills: ['Python', 'PyTorch', 'NLP', 'Git & GitHub'],
+      optionalSkills: ['LangChain', 'Docker'],
+      educationalRequirements: 'Master or Final-year Engineering student in AI/NLP.',
+      experienceLevel: 'Entry / Internship',
+      responsibilities: [
+        'Curate evaluation benchmarks for Tunisian Arabic/French corpora.',
+        'Fine-tune open-weight encoder/decoder transformer models.'
+      ],
+      benefits: ['Monthly stipend (1,100 TND)', 'Research mentorship'],
+      stipend: '1,100 TND / month',
+      status: 'CLOSED',
+      isOpen: false
+    }
+  ],
+  'Vermeg Software': [
+    {
+      title: 'Part-Time FinTech QA Automation Analyst',
+      description: 'Build Playwright end-to-end regression suites for collateral management web portals.',
+      type: 'PART_TIME',
+      category: 'Software Architecture',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: '6 months (20h/week)',
+      skills: ['TypeScript', 'Automated Testing', 'Git & GitHub', 'SQL'],
+      optionalSkills: ['Docker', 'CI/CD'],
+      educationalRequirements: 'Computer Science or Software Engineering student (2nd or 3rd engineering cycle year).',
+      experienceLevel: 'Entry / Student',
+      responsibilities: [
+        'Maintain Playwright E2E regression scenarios.',
+        'Report defect reproductions in Jira and validate hotfixes.'
+      ],
+      benefits: ['Flexible class-friendly schedule', 'Path to PFE internship'],
+      stipend: '900 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Expensya': [
+    {
+      title: 'Backend Reliability & Microservices Contractor',
+      description: 'Short-term engineering contract focusing on asynchronous OCR invoice pipeline scaling and idempotent webhook consumers.',
+      type: 'CONTRACT',
+      category: 'Software Architecture',
+      workplaceType: 'REMOTE',
+      location: 'Remote (Tunisia / France)',
+      duration: '3 months contract',
+      skills: ['Node.js', 'TypeScript', 'Kafka', 'Docker', 'PostgreSQL'],
+      optionalSkills: ['Redis', 'Kubernetes'],
+      educationalRequirements: 'B.Sc./Engineering Degree in Computer Science.',
+      experienceLevel: 'Mid-Level (2-4 years)',
+      responsibilities: [
+        'Harden retry and dead-letter queue mechanics.',
+        'Reduce p99 webhook processing latency.'
+      ],
+      benefits: ['100% remote flexibility', 'Competitive daily contract rate'],
+      stipend: '3,600 TND / month equivalent',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Cognira': [
+    {
+      title: 'Data Platform & Spark Pipeline Engineer',
+      description: 'Scale retail forecasting ETL pipelines handling multi-terabyte SKU demand datasets across North American clients.',
+      type: 'FULL_TIME',
+      category: 'Data Science & AI',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Python', 'SQL', 'Spark', 'AWS', 'Docker'],
+      optionalSkills: ['Airflow', 'Terraform'],
+      educationalRequirements: 'Engineering Degree in Data Science or Software Engineering.',
+      experienceLevel: 'Junior (1-2 years)',
+      responsibilities: [
+        'Develop PySpark transformations and data quality assertions.',
+        'Optimize Parquet partitioning and warehouse query cost.'
+      ],
+      benefits: ['Health & life insurance', 'Global client exposure'],
+      stipend: '2,900 - 3,600 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Telnet Holding': [
+    {
+      title: 'Aerospace Firmware Verification Intern (PFE)',
+      description: 'Write deterministic unit and HIL hardware-in-the-loop verification harnesses for real-time telemetry boards.',
+      type: 'INTERNSHIP',
+      category: 'Cybersecurity',
+      workplaceType: 'ONSITE',
+      location: 'Ariana, Tunisia',
+      duration: '6 months',
+      skills: ['C++', 'Linux', 'Git & GitHub', 'Automated Testing'],
+      optionalSkills: ['Python', 'Docker'],
+      educationalRequirements: 'Final-year Embedded Systems engineering student.',
+      experienceLevel: 'Internship',
+      responsibilities: [
+        'Develop automated regression suites against hardware emulators.',
+        'Analyze static timing and memory safety reports.'
+      ],
+      benefits: ['PFE grant (900 TND)', 'Cleanroom hardware access'],
+      stipend: '900 TND / month',
+      status: 'CLOSED',
+      isOpen: false
+    }
+  ],
+  'Sofrecom Tunisia (Orange Group)': [
+    {
+      title: 'Cloud Security & DevSecOps Specialist',
+      description: 'Embed SAST/DAST scanning and secrets rotation into Orange internal multi-cloud CI/CD pipelines.',
+      type: 'FULL_TIME',
+      category: 'Cybersecurity',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Cybersecurity', 'Docker', 'Kubernetes', 'CI/CD', 'Linux'],
+      optionalSkills: ['Terraform', 'AWS'],
+      educationalRequirements: 'Engineering Degree in Telecommunications or Cybersecurity.',
+      experienceLevel: 'Mid-Level (2-3 years)',
+      responsibilities: [
+        'Automate container vulnerability scanning with Trivy and SonarQube.',
+        'Conduct internal API security design reviews.'
+      ],
+      benefits: ['Meal vouchers', 'Training certifications budget'],
+      stipend: '3,200 - 4,000 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Vistaprint Tunisia (Cimpress)': [
+    {
+      title: 'UI/UX Design Systems Intern (PFE)',
+      description: 'Extend Figma token libraries and build accessible React Storybook components for print customization studios.',
+      type: 'INTERNSHIP',
+      category: 'UI/UX Design',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: '6 months',
+      skills: ['Figma', 'React', 'TypeScript', 'CSS / Tailwind CSS', 'Accessibility'],
+      optionalSkills: ['Storybook', 'Next.js'],
+      educationalRequirements: 'Computer Science or Design Engineering student.',
+      experienceLevel: 'Internship',
+      responsibilities: [
+        'Audit color contrast and keyboard focus states across core editor screens.',
+        'Publish interactive Storybook stories synced with Figma variables.'
+      ],
+      benefits: ['1,050 TND monthly stipend', 'International design team mentorship'],
+      stipend: '1,050 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Cynapsys by Gfi': [
+    {
+      title: 'Junior Next.js & Node.js Consultant (DRAFT)',
+      description: 'Upcoming client modernization engagement migrating legacy e-government portals to Next.js 15 and Node.js.',
+      type: 'FULL_TIME',
+      category: 'Web Development',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Next.js', 'React', 'Node.js', 'TypeScript', 'PostgreSQL'],
+      optionalSkills: ['Docker', 'Prisma'],
+      educationalRequirements: 'Engineering Degree or Master in Web Technologies.',
+      experienceLevel: 'Junior (0-2 years)',
+      responsibilities: [
+        'Implement responsive server-rendered service portals.',
+        'Integrate REST APIs with role-based access control.'
+      ],
+      benefits: ['Private healthcare', 'International project mobility'],
+      stipend: '2,400 - 3,000 TND / month',
+      status: 'DRAFT',
+      isOpen: false
+    }
+  ],
+  'Wevioo Group': [
+    {
+      title: 'Junior Product Designer (UX/UI)',
+      description: 'Conduct discovery workshops, user journeys, and interactive Figma prototypes for enterprise banking portals.',
+      type: 'FULL_TIME',
+      category: 'UI/UX Design',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Figma', 'UI/UX Design', 'Design Systems', 'User Research'],
+      optionalSkills: ['HTML / CSS', 'Tailwind CSS'],
+      educationalRequirements: 'Degree in Digital Design, HCI, or Software Engineering.',
+      experienceLevel: 'Junior (0-2 years)',
+      responsibilities: [
+        'Facilitate usability testing with banking operations users.',
+        'Deliver annotated developer handoff specs in Figma.'
+      ],
+      benefits: ['Design conference allowance', 'Hybrid work policy'],
+      stipend: '2,200 - 2,800 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Actia Engineering Services': [
+    {
+      title: 'Part-Time Embedded Linux Diagnostic Tooling Assistant',
+      description: 'Support automotive diagnostic telemetry log parsers and Python visualization dashboards 15h/week.',
+      type: 'PART_TIME',
+      category: 'Data Science & AI',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: '5 months',
+      skills: ['Python', 'Linux', 'Git & GitHub', 'SQL'],
+      optionalSkills: ['C++', 'Docker'],
+      educationalRequirements: 'Active Engineering student in Computer/Electrical Engineering.',
+      experienceLevel: 'Part-Time Student',
+      responsibilities: [
+        'Parse CAN-bus trace captures into structured diagnostic summaries.',
+        'Automate nightly regression report exports.'
+      ],
+      benefits: ['Flexible exam leave', 'Pre-PFE priority track'],
+      stipend: '750 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Sagemcom Tunisia': [
+    {
+      title: 'DevOps Build Infrastructure Intern (PFE)',
+      description: 'Optimize Yocto embedded Linux caching, Artifactory mirrors, and distributed CI build agents.',
+      type: 'INTERNSHIP',
+      category: 'Cloud & DevOps',
+      workplaceType: 'ONSITE',
+      location: 'Megrine, Tunisia',
+      duration: '6 months',
+      skills: ['Linux', 'Docker', 'CI/CD', 'Python', 'Git & GitHub'],
+      optionalSkills: ['Ansible', 'Terraform'],
+      educationalRequirements: 'Final-year student in Networks, Embedded Systems, or DevOps.',
+      experienceLevel: 'Internship',
+      responsibilities: [
+        'Reduce firmware CI build queue times using remote cache servers.',
+        'Containerize cross-compilation toolchains.'
+      ],
+      benefits: ['1,000 TND monthly stipend', 'Cafeteria & transport'],
+      stipend: '1,000 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Talan Tunisia': [
+    {
+      title: 'Cloud & Terraform Infrastructure Engineer',
+      description: 'Design reusable Azure and AWS Terraform landing zones with compliance guardrails for European clients.',
+      type: 'FULL_TIME',
+      category: 'Cloud & DevOps',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['Terraform', 'AWS', 'Docker', 'Kubernetes', 'CI/CD'],
+      optionalSkills: ['Ansible', 'Python'],
+      educationalRequirements: 'Engineering Degree in Cloud/Computer Science.',
+      experienceLevel: 'Junior (1-3 years)',
+      responsibilities: [
+        'Maintain multi-environment IaC modules and automated drift checks.',
+        'Support migration of legacy workloads into managed Kubernetes.'
+      ],
+      benefits: ['Certification sponsorship (AWS/Azure)', 'Hybrid remote work'],
+      stipend: '3,000 - 3,800 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Bending Spoons MENA': [
+    {
+      title: 'Mobile Performance & Video Rendering Intern',
+      description: 'Profile SwiftUI/Kotlin shader pipelines and native frame pacing for consumer photo and video apps.',
+      type: 'INTERNSHIP',
+      category: 'Mobile Development',
+      workplaceType: 'REMOTE',
+      location: 'Remote (EMEA)',
+      duration: '6 months',
+      skills: ['Swift', 'Kotlin', 'Mobile Performance', 'Git & GitHub'],
+      optionalSkills: ['C++', 'React Native'],
+      educationalRequirements: 'Top-performing CS student with shipped mobile portfolio.',
+      experienceLevel: 'Internship',
+      responsibilities: [
+        'Eliminate UI main-thread jank on mid-range mobile chipsets.',
+        'Automate memory leak profiling in CI.'
+      ],
+      benefits: ['2,200 TND / month stipend', 'Remote MacBook equipment loan'],
+      stipend: '2,200 TND / month',
+      status: 'CLOSED',
+      isOpen: false
+    }
+  ],
+  'Cloudsmith Systems': [
+    {
+      title: 'SOC & Incident Response Intern (PFE)',
+      description: 'Build automated Sigma/YARA detection rules and SOAR playbooks over ELK telemetry.',
+      type: 'INTERNSHIP',
+      category: 'Cybersecurity',
+      workplaceType: 'HYBRID',
+      location: 'Sfax, Tunisia',
+      duration: '6 months',
+      skills: ['Cybersecurity', 'Linux', 'Python', 'Networking'],
+      optionalSkills: ['Docker', 'ELK Stack'],
+      educationalRequirements: 'Final-year Cybersecurity Engineering student.',
+      experienceLevel: 'Internship',
+      responsibilities: [
+        'Triage simulated phishing and brute-force alerts.',
+        'Automate IOC enrichment feeds in Python.'
+      ],
+      benefits: ['950 TND monthly stipend', 'Blue-team certification track'],
+      stipend: '950 TND / month',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'Roam Solutions': [
+    {
+      title: 'Freelance Next.js Storefront Developer',
+      description: 'Build high-converting multi-currency booking storefronts using Next.js 15 App Router and Stripe webhooks.',
+      type: 'CONTRACT',
+      category: 'Web Development',
+      workplaceType: 'REMOTE',
+      location: 'Remote',
+      duration: '4 months contract',
+      skills: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Node.js'],
+      optionalSkills: ['MongoDB', 'Prisma'],
+      educationalRequirements: 'Proven portfolio of shipped Next.js apps.',
+      experienceLevel: 'Mid-Level',
+      responsibilities: [
+        'Implement responsive checkout flows and server-validated pricing.',
+        'Hit 95+ Lighthouse Core Web Vitals targets.'
+      ],
+      benefits: ['Flexible remote hours', 'Milestone bonuses'],
+      stipend: '3,200 TND / month equivalent',
+      status: 'PUBLISHED',
+      isOpen: true
+    }
+  ],
+  'NeoXam Tunisia': [
+    {
+      title: 'Financial Systems React & TypeScript Engineer (DRAFT)',
+      description: 'Planned headcount for high-density portfolio attribution grids and real-time pricing visualizations.',
+      type: 'FULL_TIME',
+      category: 'Web Development',
+      workplaceType: 'HYBRID',
+      location: 'Tunis, Tunisia',
+      duration: 'Indefinite (CDI)',
+      skills: ['React', 'TypeScript', 'RESTful APIs', 'CSS / Tailwind CSS'],
+      optionalSkills: ['Java', 'Docker'],
+      educationalRequirements: 'Computer Science / Software Engineering Degree.',
+      experienceLevel: 'Junior (1-2 years)',
+      responsibilities: [
+        'Build virtualized financial data tables and charting widgets.',
+        'Write Vitest unit and integration suites.'
+      ],
+      benefits: ['Health coverage', 'Paris team collaboration'],
+      stipend: '2,800 - 3,400 TND / month',
+      status: 'DRAFT',
+      isOpen: false
+    }
+  ]
+};
+
+for (const company of COMPANIES_DATA) {
+  const extra = EXTRA_OPPORTUNITIES_BY_COMPANY[company.companyName];
+  if (extra) {
+    company.opportunities.push(...extra);
+  }
+}

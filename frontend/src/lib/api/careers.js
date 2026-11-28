@@ -1,13 +1,19 @@
 import api from '../apiClient.js';
 
+function buildQueryString(params = {}) {
+  const clean = Object.entries(params).filter(
+    ([_, v]) => v !== undefined && v !== null && v !== '' && v !== 'undefined' && v !== 'null'
+  );
+  if (clean.length === 0) return '';
+  return `?${new URLSearchParams(clean).toString()}`;
+}
+
 export const careerApi = {
   // --------------------------------------------------------------------------
   // MODULE 3A: CAREER PATHS & STUDENT GOALS
   // --------------------------------------------------------------------------
-  getCareerPaths: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return api.get(`/careers/paths${query ? `?${query}` : ''}`, { requiresAuth: false });
-  },
+  getCareerPaths: (params = {}) =>
+    api.get(`/careers/paths${buildQueryString(params)}`, { requiresAuth: false }),
   getCareerPath: (slug) =>
     api.get(`/careers/paths/${slug}`, { requiresAuth: false }),
   getMyCareerGoals: () =>
@@ -28,10 +34,8 @@ export const careerApi = {
   // --------------------------------------------------------------------------
   // MODULE 3B: INTERNSHIPS & OPPORTUNITIES MARKETPLACE
   // --------------------------------------------------------------------------
-  getOpportunities: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return api.get(`/careers/opportunities${query ? `?${query}` : ''}`, { requiresAuth: false });
-  },
+  getOpportunities: (params = {}) =>
+    api.get(`/careers/opportunities${buildQueryString(params)}`, { requiresAuth: false }),
   getOpportunity: (id) =>
     api.get(`/careers/opportunities/${id}`, { requiresAuth: false }),
   createOpportunity: (data) =>
@@ -58,16 +62,18 @@ export const careerApi = {
   // --------------------------------------------------------------------------
   getCompanyDashboardMetrics: () =>
     api.get('/careers/company/dashboard'),
-  getCompanyApplications: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return api.get(`/careers/applications${query ? `?${query}` : ''}`);
-  },
+  getCompanyApplications: (params = {}) =>
+    api.get(`/careers/applications${buildQueryString(params)}`),
   getCompanyApplicationDetails: (applicationId) =>
     api.get(`/careers/applications/${applicationId}`),
   evaluateCandidate: (applicationId, data) =>
     api.post(`/careers/applications/${applicationId}/evaluate`, data),
-  updateApplicationStatus: (id, status, notes = null, internalNotes = null) =>
-    api.patch(`/careers/applications/${id}/status`, { status, notes, internalNotes }),
+  updateApplicationStatus: (id, status, notes = '', internalNotes = '') =>
+    api.patch(`/careers/applications/${id}/status`, {
+      status,
+      notes: notes || '',
+      internalNotes: internalNotes || '',
+    }),
 
   // --------------------------------------------------------------------------
   // MODULE 3F: INTERVIEWS & OFFERS

@@ -67,10 +67,19 @@ function simulateRequest(app, { method, url, headers = {}, body = null }) {
   });
 }
 
-// In-Memory Profile Database for Isolated API Integration Testing
+// In-Memory Profile & User Database for Isolated API Integration Testing
 const profileStore = new Map();
+const userStore = new Map();
 
 function seedUserAndProfile(user, profile) {
+  userStore.set(user.id, {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    isActive: user.isActive !== undefined ? user.isActive : true,
+    tokenVersion: user.tokenVersion ?? 0,
+    isVerified: user.isVerified !== undefined ? user.isVerified : true,
+  });
   profileStore.set(user.id, {
     ...profile,
     userId: user.id,
@@ -85,6 +94,12 @@ function seedUserAndProfile(user, profile) {
     updatedAt: new Date(),
   });
 }
+
+// Hook prisma.user.findUnique so real requireAuth middleware verifies tokenVersion against mock store
+prisma.user.findUnique = async ({ where }) => {
+  const u = where?.id ? userStore.get(where.id) : null;
+  return u ? { ...u } : null;
+};
 
 // Hook prisma.profile methods to in-memory store
 prisma.profile.findUnique = async ({ where, include }) => {
@@ -146,11 +161,17 @@ async function runProfileSuite() {
     }
   }
 
-  // Seed sample users
-  const studentUser = { id: 'usr_student_1', email: 'alex@student.test', role: 'STUDENT' };
-  const companyUser = { id: 'usr_company_1', email: 'recruiter@tech.test', role: 'COMPANY' };
-  const instructorUser = { id: 'usr_instructor_1', email: 'sarah@instructor.test', role: 'INSTRUCTOR' };
-  const adminUser = { id: 'usr_admin_1', email: 'admin@skillority.test', role: 'ADMIN' };
+  // Seed sample users with valid 24-hex MongoDB ObjectIds
+  const STUDENT_ID = '64a000000000000000000001';
+  const COMPANY_ID = '64a000000000000000000002';
+  const INSTRUCTOR_ID = '64a000000000000000000003';
+  const ADMIN_ID = '64a000000000000000000004';
+
+  const studentUser = { id: STUDENT_ID, email: 'alex@student.test', role: 'STUDENT' };
+  const companyUser = { id: COMPANY_ID, email: 'recruiter@tech.test', role: 'COMPANY' };
+  const instructorUser = { id: INSTRUCTOR_ID, email: 'sarah@instructor.test', role: 'INSTRUCTOR' };
+  const adminUser = { id: ADMIN_ID, email: 'admin@skillority.test', role: 'ADMIN' };
+  userStore.set(adminUser.id, { ...adminUser, isActive: true, tokenVersion: 0, isVerified: true });
 
   seedUserAndProfile(studentUser, {
     id: 'prof_stu_1',
@@ -390,7 +411,7 @@ async function runProfileSuite() {
   await test('8b. Service-level guard prevents clearing existing mandatory onboarding fields', async () => {
     let threwStudent = false;
     try {
-      await updateProfile('usr_student_1', { university: '' }, 'STUDENT');
+      await updateProfile(STUDENT_ID, { university: '' }, 'STUDENT');
     } catch (err) {
       threwStudent = true;
       assert.strictEqual(err.code, 'MANDATORY_FIELD_REQUIRED');
@@ -399,7 +420,7 @@ async function runProfileSuite() {
 
     let threwCompany = false;
     try {
-      await updateProfile('usr_company_1', { companyName: ' ' }, 'COMPANY');
+      await updateProfile(COMPANY_ID, { companyName: ' ' }, 'COMPANY');
     } catch (err) {
       threwCompany = true;
       assert.strictEqual(err.code, 'MANDATORY_FIELD_REQUIRED');
@@ -409,7 +430,7 @@ async function runProfileSuite() {
 
   // 9. Partial updates preserve untouched fields
   await test('9. Partial updates preserve untouched fields in database', async () => {
-    const preUpdate = profileStore.get('usr_student_1');
+    const preUpdate = profileStore.get(STUDENT_ID);
     const existingUniversity = preUpdate.university;
     const existingMajor = preUpdate.major;
 
@@ -514,7 +535,7 @@ async function runProfileSuite() {
   await test('14. Public profile GET /api/profiles/:userId sanitizes private fields', async () => {
     const res = await simulateRequest(app, {
       method: 'GET',
-      url: '/api/profiles/usr_student_1',
+      url: `/api/profiles/${STUDENT_ID}`,
       headers: { authorization: `Bearer ${companyToken}` },
     });
     assert.strictEqual(res.status, 200);

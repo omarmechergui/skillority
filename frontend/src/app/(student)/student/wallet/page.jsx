@@ -34,6 +34,12 @@ const COIN_ECONOMY_RULES = {
   dailyMissionRange: '5 - 10 Coins (up to 25/day)',
 };
 
+const notifyWalletUpdated = (balance) => {
+  if (typeof window !== 'undefined' && typeof balance === 'number') {
+    window.dispatchEvent(new CustomEvent('skillority:wallet-updated', { detail: { balance } }));
+  }
+};
+
 export default function StudentWalletPage() {
   const [filter, setFilter] = useState('ALL');
   const [wallet, setWallet] = useState({
@@ -59,6 +65,7 @@ export default function StudentWalletPage() {
       if (walletRes.status === 'fulfilled') {
         const liveW = walletRes.value.data?.wallet || walletRes.value.data;
         if (liveW && typeof liveW.balance === 'number') {
+          notifyWalletUpdated(liveW.balance);
           const txs = Array.isArray(liveW.transactions) ? liveW.transactions : [];
           const earned = txs.filter((t) => t.amount > 0).reduce((acc, t) => acc + t.amount, 0);
           const spent = txs.filter((t) => t.amount < 0).reduce((acc, t) => acc + Math.abs(t.amount), 0);
@@ -101,6 +108,7 @@ export default function StudentWalletPage() {
       const newBalance = res.data?.balance ?? res.data?.newBalance;
 
       if (coinsAwarded !== undefined && newBalance !== undefined) {
+        notifyWalletUpdated(newBalance);
         setWallet((prev) => ({
           ...prev,
           balance: newBalance,
@@ -136,6 +144,7 @@ export default function StudentWalletPage() {
       const newBalance = claimRes.data?.balance ?? claimRes.data?.newBalance;
 
       if (coinsAwarded !== undefined && newBalance !== undefined) {
+        notifyWalletUpdated(newBalance);
         setWallet((prev) => ({
           ...prev,
           balance: newBalance,
@@ -165,6 +174,7 @@ export default function StudentWalletPage() {
       const newBalance = res.data?.balance;
 
       if (coinsAwarded !== undefined && newBalance !== undefined) {
+        notifyWalletUpdated(newBalance);
         setWallet((prev) => ({
           ...prev,
           balance: newBalance,

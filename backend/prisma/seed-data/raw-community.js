@@ -104,5 +104,195 @@ export const COMMUNITY_TOPICS = [
       'Preach! Tests aren’t written for the code you write today; they are written for the engineer who has to refactor it 6 months from now.',
       'Combine Vitest for unit tests with Playwright for 3 or 4 critical happy paths (e.g. login, payment, course enrollment). That gives you immense deployment confidence.'
     ]
+  },
+  {
+    title: 'How to structure your Next.js + Express monorepo for your final-year PFE project',
+    content: 'Several teams in our cohort are starting their PFE builds. Are you keeping frontend and backend in separate repos or using pnpm workspaces with shared Zod schemas?',
+    tags: ['questions', 'nextjs', 'architecture', 'pfe'],
+    comments: [
+      'pnpm workspaces make sharing validation schemas and TypeScript interfaces super clean without maintaining duplicate types.',
+      'Keep separate deployment configs (Dockerfiles or Vercel + Render) so you can scale or redeploy the backend independently.'
+    ]
+  },
+  {
+    title: 'Study Group: Preparing for AWS Solutions Architect & Kubernetes CKA together',
+    content: 'Looking for 5-8 motivated learners from Tunis, Sousse, Sfax, or remote to meet twice a week on Discord/Meet for hands-on labs covering VPC networking, IAM least privilege, EKS, and Helm charts.',
+    tags: ['study_groups', 'aws', 'kubernetes', 'devops'],
+    comments: [
+      'Count me in! Currently finishing Chapter 4 of the Kubernetes course on Skillority.',
+      'Happy to join for the Terraform + VPC networking sessions next Tuesday evening.',
+      'Sharing our lab notes in a public GitHub repo after each study session would help everyone track progress.'
+    ]
+  },
+  {
+    title: 'Showcase: Built a Tunisian public transit route planner with React Native & PostGIS',
+    content: 'Over the past 8 weeks I combined geospatial queries in PostgreSQL/PostGIS with Expo Router to estimate bus and metro arrival windows across Greater Tunis. Feedback on the offline caching strategy is welcome!',
+    tags: ['showcase', 'react-native', 'postgis', 'mobile'],
+    comments: [
+      'The offline schedule cache for metro lines is genuinely useful! Did you use SQLite via expo-sqlite?',
+      'Impressive UI! Adding GTFS-style stop accessibility indicators would make this an awesome portfolio case study.'
+    ]
+  },
+  {
+    title: 'Debugging CORS, SameSite cookies, and JWT refresh rotation in local development',
+    content: 'Whenever an HttpOnly refresh cookie works on localhost:3000 -> localhost:5000 in Chromium but fails after reverse proxying, what checklist do you inspect first?',
+    tags: ['questions', 'security', 'authentication', 'backend'],
+    comments: [
+      'Verify Access-Control-Allow-Credentials: true is set with an explicit origin (never wildcard *), and use credentials: include on fetch.',
+      'Check cookie path and SameSite attribute: SameSite=Lax works cleanly when frontend and API share the same eTLD+1 site via a gateway.'
+    ]
+  },
+  {
+    title: 'Career Advice: Should Tunisian engineering graduates target PFE at startups or multinationals?',
+    content: 'I received internship interviews from both a fast-growing AI startup at Lac 2 and an international financial software company in Ariana. How do you weigh mentorship, learning speed, and CDI conversion?',
+    tags: ['career_advice', 'pfe-internship', 'tunisia-tech'],
+    comments: [
+      'Startups give you broader ownership (frontend, API, CI/CD, deployment), while enterprise firms expose you to strict code reviews, Jira workflows, and compliance.',
+      'Ask both teams who your daily technical mentor will be and what production system you will actually touch during months 2 to 6.'
+    ]
+  },
+  {
+    title: 'Showcase: Open-source Arabic & French invoice OCR extractor with Python & FastAPI',
+    content: 'Created a bilingual document parsing service for SME accounting workflows using PaddleOCR, Tesseract fine-tuning, and Pydantic validation. Benchmark accuracy jumped from 78% to 94% after deskewing.',
+    tags: ['showcase', 'python', 'ocr', 'ai'],
+    comments: [
+      'Deskewing and adaptive thresholding always give huge gains on smartphone-captured receipts. Great benchmark writeup!',
+      'Are you exposing an async webhook callback for multi-page PDF batches?'
+    ]
+  },
+  {
+    title: 'Study Group: Competitive Programming & Data Structures weekly practice (Friday evenings)',
+    content: 'Hosting a beginner-to-intermediate DSA circle covering sliding window, dynamic programming, trees, graphs, and recursion patterns before spring technical interviews.',
+    tags: ['study_groups', 'algorithms', 'interviews'],
+    comments: [
+      'Would love to join! Graph BFS/DFS and DP state transitions are my weakest areas right now.',
+      'Doing 2 curated medium problems per session and walking through complexity tradeoffs works way better than grinding randomly.'
+    ]
+  },
+  {
+    title: 'Why indexing foreign keys and compound predicates transformed our MongoDB p95 latency',
+    content: 'One dashboard endpoint was taking 1.4 seconds at 10k documents because our filter combined status + createdAt without a compound index. Adding { status: 1, createdAt: -1 } dropped p95 down to 14ms.',
+    tags: ['questions', 'mongodb', 'performance', 'database'],
+    comments: [
+      'Always follow the Equality-Sort-Range rule when designing MongoDB compound indexes.',
+      'Running explain("executionStats") before shipping new Prisma/Mongo queries catches collection scans early.'
+    ]
+  },
+  {
+    title: 'How to craft a technical CV that passes ATS and stands out to engineering managers',
+    content: 'Too many student CVs list frameworks without impact. Replaced "Worked on React app" with "Reduced checkout bundle size by 34% using code-splitting and Suspense" and tripled my interview callbacks.',
+    tags: ['career_advice', 'resume', 'interviews'],
+    comments: [
+      'Quantifiable metrics + links to live deployed demos + readable READMEs make a massive difference for junior applicants.',
+      'Keep it cleanly structured to 1 page for internships and junior roles so recruiters can scan your stack in 15 seconds.'
+    ]
+  },
+  {
+    title: 'Prompt injection & RAG grounding: lessons learned deploying internal company chatbots',
+    content: 'When building retrieval-augmented generation over internal HR docs, hybrid BM25 + dense embeddings plus strict citation verification eliminated 90% of hallucinated policy answers.',
+    tags: ['questions', 'rag', 'llm', 'ai'],
+    comments: [
+      'Chunking by semantic headings instead of fixed 500-token slices also preserves table and list context dramatically.',
+      'Log retrieved chunk IDs with every answer so reviewers can audit why the model answered a specific way.'
+    ]
+  },
+  {
+    title: 'Showcase: Figma Design Token compiler outputting CSS Variables & Tailwind v4 themes',
+    content: 'Built a lightweight CLI that fetches Figma variables JSON, validates WCAG AA contrast pairs automatically, and generates semantic CSS custom properties with zero runtime cost.',
+    tags: ['showcase', 'design-systems', 'figma', 'accessibility'],
+    comments: [
+      'Automated contrast checking right in the token build pipeline saves so many late QA accessibility bugs!',
+      'Love how cleanly semantic tokens bridge designers and frontend developers.'
+    ]
+  },
+  {
+    title: 'Study Group: UI/UX Portfolio Critique & Case Study Storytelling Cohort',
+    content: 'If you are a design learner refining your Figma case studies for UX/Product Designer roles, drop your drafts here so we can review problem framing, user flows, and usability metrics together.',
+    tags: ['study_groups', 'ui-ux', 'figma', 'portfolio'],
+    comments: [
+      'Joining! I am wrapping up my mobile banking onboarding redesign case study this weekend.',
+      'Focusing on the "why behind the layout change" rather than just Dribbble mockups is what interviewers look for.'
+    ]
+  },
+  {
+    title: 'Zero-downtime database migrations and backward-compatible API versioning tips',
+    content: 'When evolving Prisma schemas or REST contracts with active mobile clients, adopt expand-and-contract migrations: add optional fields first, backfill, switch readers, then retire legacy columns later.',
+    tags: ['questions', 'architecture', 'prisma', 'devops'],
+    comments: [
+      'Contract-first API testing with Zod/OpenAPI prevents accidental breaking changes across frontend and backend PRs.',
+      'Feature flags paired with additive schema updates make rollbacks completely painless.'
+    ]
+  },
+  {
+    title: 'Career Advice: Transitioning from Manual QA to SDET / Test Automation Engineering',
+    content: 'For testers aiming to move into automation with Playwright, TypeScript, and CI pipelines, which foundational CS and testing patterns gave you the biggest leap forward?',
+    tags: ['career_advice', 'testing', 'playwright', 'qa'],
+    comments: [
+      'Master Page Object patterns, deterministic API fixture seeding, and isolating flaky selectors with data-testid or accessible roles.',
+      'Start by automating the 5 highest-business-risk user journeys in your existing product and wiring them into GitHub Actions.'
+    ]
+  },
+  {
+    title: 'Showcase: Real-time IoT MQTT telemetry dashboard for smart agriculture sensors',
+    content: 'Connected ESP32 soil-moisture nodes via EMQX broker to a Node.js worker ingesting readings into MongoDB time-series collections, complete with threshold alerts in Next.js.',
+    tags: ['showcase', 'iot', 'mqtt', 'nodejs'],
+    comments: [
+      'Did you buffer readings on the ESP32 flash when GSM connectivity drops in rural zones?',
+      'Great practical project for Tunisian agritech startups — solar power budgeting would be a cool follow-up post.'
+    ]
+  },
+  {
+    title: 'Git rebase vs merge --squash: what workflow works best in 4-to-8 engineer teams?',
+    content: 'Curious how teams here keep git history clean for bisecting regressions without intimidating junior teammates with interactive rebase conflicts.',
+    tags: ['questions', 'git', 'workflows', 'engineering'],
+    comments: [
+      'Squash-and-merge PRs onto main + rebasing your own local feature branch keeps main linear and bisect-friendly without rewriting shared history.',
+      'Always pair PR merges with descriptive commit titles following Conventional Commits.'
+    ]
+  },
+  {
+    title: 'Study Group: Full-Stack Cybersecurity — OWASP Top 10 & Secure Code Review Labs',
+    content: 'Organizing a hands-on security study group walking through IDOR, SSRF, SQL/NoSQL injection, XSS sanitization, and rate-limiting hardened Express APIs.',
+    tags: ['study_groups', 'cybersecurity', 'owasp', 'nodejs'],
+    comments: [
+      'Really needed this! Object-level authorization checks (BOLA/IDOR) are often overlooked in student backends.',
+      'Count me in — happy to walk through Helmet CSP headers and Zod strict validation labs.'
+    ]
+  },
+  {
+    title: 'How much math do you really need for Applied ML vs ML Research roles?',
+    content: 'Many beginners freeze thinking they need PhD-level real analysis before training their first Scikit-Learn or PyTorch model. Here is a practical breakdown of linear algebra, probability, and calculus that actually pays off.',
+    tags: ['career_advice', 'machine-learning', 'data-science', 'python'],
+    comments: [
+      'Matrix multiplication intuition, gradient descent, Bayes rule, and bias-variance tradeoff cover 90% of day-to-day applied ML.',
+      'Start building real projects early and go deeper into the math whenever a model behaves unexpectedly.'
+    ]
+  },
+  {
+    title: 'Showcase: Accessible Component Library built with Radix Primitives and Tailwind',
+    content: 'Released a 22-component starter kit with full keyboard focus traps, ARIA live regions, dark/light theme parity, and Storybook visual regression snapshots.',
+    tags: ['showcase', 'accessibility', 'react', 'tailwind'],
+    comments: [
+      'Keyboard trap management in nested modals and drawers is always tricky — awesome that you tested it with NVDA and VoiceOver!',
+      'Starred! The Combobox with async search announcements looks super clean.'
+    ]
+  },
+  {
+    title: 'Using React Server Components effectively without falling into client-bundle bloat',
+    content: 'Keep data fetching and heavy Markdown/syntax highlighters in Server Components, and push "use client" leaves down to interactive buttons, forms, and charts.',
+    tags: ['questions', 'nextjs', 'react', 'performance'],
+    comments: [
+      'Inspecting the Next.js build route chunk sizes in CI stops accidental client bundle regressions before they hit main.',
+      'Passing children props from a Server Component inside a Client wrapper is the cleanest pattern to master.'
+    ]
+  },
+  {
+    title: 'Career Advice: Negotiating your first junior engineering offer and evaluating growth',
+    content: 'Beyond base salary, look closely at code review culture, hardware allowance, mentorship budget, English/technical communication exposure, and realistic promotion paths.',
+    tags: ['career_advice', 'offers', 'careers', 'mentorship'],
+    comments: [
+      'Always negotiate respectfully with market data and enthusiasm for the role — the worst polite answer is simply holding the original band.',
+      'Ask what success looks like in your first 90 days during the final conversation with the hiring manager.'
+    ]
   }
 ];

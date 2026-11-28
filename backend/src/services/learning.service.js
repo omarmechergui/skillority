@@ -34,6 +34,18 @@ export async function getStudentEnrollments(userId) {
       course: {
         include: {
           instructor: { select: { profile: true } },
+          chapters: {
+            orderBy: { order: 'asc' },
+            select: {
+              id: true,
+              order: true,
+              title: true,
+              lessons: {
+                orderBy: { order: 'asc' },
+                select: { id: true, title: true, duration: true },
+              },
+            },
+          },
           _count: { select: { chapters: true } },
         },
       },
@@ -52,7 +64,12 @@ export async function markLessonComplete(userId, courseId, lessonId) {
     where: { id: lessonId },
     include: { chapter: true },
   });
-  if (!lesson) throw new Error('LESSON_NOT_FOUND');
+  if (!lesson || !lesson.chapter) throw new Error('LESSON_NOT_FOUND');
+
+  // Verify the lesson belongs to the enrolled course (prevents cross-course progress forgery)
+  if (lesson.chapter.courseId !== courseId) {
+    throw new Error('LESSON_NOT_IN_COURSE');
+  }
 
   // Verify chapter access (must be free or unlocked)
   const isFreeChapter = lesson.chapter.order <= 5;

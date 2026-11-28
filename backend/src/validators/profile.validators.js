@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeOptionalHttpUrlSchema } from '../utils/validation.js';
 
 /**
  * Normalizes input that may be either an array of strings or a comma-separated string:
@@ -27,7 +28,7 @@ const commonFields = {
   lastName: z.string().trim().min(1, 'Last name is required').max(50, 'Last name cannot exceed 50 characters').optional(),
   name: z.string().trim().max(100, 'Name cannot exceed 100 characters').optional(),
   bio: z.string().trim().max(500, 'Bio cannot exceed 500 characters').optional().or(z.literal('')),
-  avatar: z.string().trim().url('Avatar must be a valid URL').optional().or(z.literal('')),
+  avatar: safeOptionalHttpUrlSchema('Avatar'),
   skills: normalizeStringArray(30, 50).optional(),
 };
 
@@ -48,7 +49,7 @@ export const updateCompanyProfileSchema = z.object({
   companyDescription: z.string().trim().max(1000, 'Company description cannot exceed 1000 characters').optional().or(z.literal('')),
   industry: z.string().trim().min(1, 'Industry cannot be empty').max(100, 'Industry cannot exceed 100 characters').optional(),
   companySize: z.string().trim().min(1, 'Company size cannot be empty').max(50, 'Company size cannot exceed 50 characters').optional(),
-  website: z.string().trim().url('Website must be a valid URL').optional().or(z.literal('')),
+  website: safeOptionalHttpUrlSchema('Website'),
 }).strict();
 
 // Instructor role-specific profile schema
@@ -66,7 +67,7 @@ export const updateInstructorProfileSchema = z.object({
     }
     return val;
   }, z.array(z.string().min(1, 'Expertise item cannot be empty').max(100, 'Expertise item cannot exceed 100 characters')).min(1, 'At least one domain expertise item is required').max(20, 'Cannot exceed 20 expertise items')).optional(),
-  website: z.string().trim().url('Website must be a valid URL').optional().or(z.literal('')),
+  website: safeOptionalHttpUrlSchema('Website'),
 }).strict();
 
 // Admin role-specific profile schema
@@ -106,7 +107,7 @@ export const updateProfileSchema = z.object({
   companyDescription: z.string().trim().max(1000).optional().or(z.literal('')),
   industry: z.string().trim().min(1).max(100).optional(),
   companySize: z.string().trim().min(1).max(50).optional(),
-  website: z.string().trim().url().optional().or(z.literal('')),
+  website: safeOptionalHttpUrlSchema('Website'),
   expertise: normalizeStringArray(20, 100).optional(),
   experience: z.string().trim().min(1).max(500).optional(),
 });

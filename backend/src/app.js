@@ -89,12 +89,51 @@ app.use((req, res) => {
 
 // Global Error Handler
 app.use((err, req, res, _next) => {
+  // Handle malformed MongoDB ObjectId (Prisma P2023)
+  if (err.code === 'P2023') {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_ID',
+        message: 'Invalid identifier format',
+      },
+    });
+  }
+
+  // Handle record not found (Prisma P2025)
+  if (err.code === 'P2025') {
+    return res.status(404).json({
+      success: false,
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Requested resource was not found',
+      },
+    });
+  }
+
+  // Handle malformed JSON body from express.json()
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
+      },
+    });
+  }
+
   const statusCode = err.statusCode || 500;
+  const isServerError = statusCode >= 500;
+
+  if (isServerError) {
+    console.error('[ErrorHandler]', err.code || 'INTERNAL_SERVER_ERROR', err.message);
+  }
+
   res.status(statusCode).json({
     success: false,
     error: {
-      code: err.code || 'INTERNAL_SERVER_ERROR',
-      message: err.message || 'An unexpected error occurred',
+      code: isServerError ? 'INTERNAL_SERVER_ERROR' : (err.code || 'BAD_REQUEST'),
+      message: isServerError ? 'An unexpected error occurred' : (err.message || 'Request failed'),
     },
   });
 });

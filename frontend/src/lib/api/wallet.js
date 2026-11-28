@@ -2,6 +2,7 @@ import api from '../apiClient.js';
 
 export const walletApi = {
   getWallet: () => api.get('/wallet'),
+  getBalance: () => api.get('/wallet'),
   getPackages: () => api.get('/wallet/packages'),
   getDailyMissions: () => api.get('/wallet/missions'),
   claimDailyMission: (missionId) => api.post(`/wallet/missions/${missionId}/claim`, {}),

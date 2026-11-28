@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
@@ -15,18 +15,122 @@ import {
   ArrowRight,
   CheckCircle2,
   PlayCircle,
-  FileText,
   Code,
   ListOrdered,
   HelpCircle,
   Loader2,
-  AlertCircle
+  Lock,
+  AlertCircle,
+  Info,
 } from 'lucide-react';
+
+function renderLessonContent(content) {
+  if (!content) return null;
+  if (typeof content === 'string') {
+    return <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{content}</p>;
+  }
+
+  const blocks = Array.isArray(content.blocks) ? content.blocks : [];
+  const hasTextBlock = blocks.some((b) => String(b.type || '').toUpperCase() === 'TEXT' && b.content);
+  const hasCodeBlock = blocks.some((b) => String(b.type || '').toUpperCase() === 'CODE' && b.content);
+  const takeaways = Array.isArray(content.keyTakeaways) ? content.keyTakeaways : [];
+
+  return (
+    <div className="space-y-5">
+      {!hasTextBlock && content.lead && (
+        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{content.lead}</p>
+      )}
+
+      {blocks.length > 0 && (
+        <div className="space-y-4">
+          {blocks.map((block, index) => {
+            const type = String(block.type || 'TEXT').toUpperCase();
+            const key = block.id || `block-${index}`;
+
+            if (type === 'CODE') {
+              return (
+                <div key={key} className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span className="flex items-center gap-1.5">
+                      <Code className="w-4 h-4 text-primary" /> Reference Implementation
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      {block.language || 'code'}
+                    </span>
+                  </div>
+                  <pre className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800">
+                    <code>{block.content}</code>
+                  </pre>
+                </div>
+              );
+            }
+
+            if (type === 'CALLOUT') {
+              return (
+                <div
+                  key={key}
+                  className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-950 font-medium flex items-start gap-2.5 leading-relaxed"
+                >
+                  <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <span className="whitespace-pre-line">{block.content}</span>
+                </div>
+              );
+            }
+
+            if (type === 'LIST' && Array.isArray(block.items)) {
+              return (
+                <ul key={key} className="space-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                  {block.items.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              );
+            }
+
+            return (
+              <div key={key} className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                {block.content}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {takeaways.length > 0 && (
+        <div className="p-4 bg-slate-50 rounded-xl border border-border space-y-2">
+          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Key Takeaways</h4>
+          <ul className="space-y-1.5 text-xs text-slate-600">
+            {takeaways.map((point, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!hasCodeBlock && content.codeSnippet && (
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <Code className="w-4 h-4 text-primary" /> Reference Implementation
+            </span>
+            <span className="text-[11px] text-slate-400 font-mono">Code</span>
+          </div>
+          <pre className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800">
+            <code>{content.codeSnippet}</code>
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function StudentLessonViewerPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const courseId = params?.id || '';
   const chapterId = params?.chapterId || '';
@@ -37,43 +141,45 @@ export default function StudentLessonViewerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [completing, setCompleting] = useState(false);
+  const [actionError, setActionError] = useState(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  useEffect(() => {
-    async function loadLessonData() {
-      if (!courseId) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const [courseRes, enrollmentsRes] = await Promise.allSettled([
-          coursesApi.getCourse(courseId, { includeContent: 'true' }),
-          user ? learningApi.getMyEnrollments() : Promise.resolve({ data: [] }),
-        ]);
+  const loadLessonData = useCallback(async () => {
+    if (authLoading || !courseId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [courseRes, enrollmentsRes] = await Promise.all([
+        coursesApi.getCourse(courseId, { includeContent: 'true' }),
+        user?.id ? learningApi.getMyEnrollments() : Promise.resolve({ data: [], error: null }),
+      ]);
 
-        if (courseRes.status === 'fulfilled' && courseRes.value?.data) {
-          setCourse(courseRes.value.data);
-        } else {
-          setError('Course not found');
-        }
-
-        if (enrollmentsRes.status === 'fulfilled' && enrollmentsRes.value?.data) {
-          const list = Array.isArray(enrollmentsRes.value.data) ? enrollmentsRes.value.data : [];
-          const current = list.find((e) => e.courseId === courseId);
-          if (current) setEnrollment(current);
-        }
-      } catch (err) {
-        setError(err?.message || 'Failed to load lesson');
-      } finally {
-        setLoading(false);
+      if (courseRes.error || !courseRes.data) {
+        setError(courseRes.error?.message || 'Course not found');
+        setCourse(null);
+        return;
       }
+
+      setCourse(courseRes.data);
+
+      if (!enrollmentsRes.error && Array.isArray(enrollmentsRes.data)) {
+        const current = enrollmentsRes.data.find((e) => e.courseId === courseId);
+        setEnrollment(current || null);
+      }
+    } catch (err) {
+      setError(err?.message || 'Failed to load lesson');
+    } finally {
+      setLoading(false);
     }
+  }, [authLoading, courseId, user]);
 
+  useEffect(() => {
     loadLessonData();
-  }, [courseId, user]);
+  }, [loadLessonData]);
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
-      <DashboardShell roleTitle="Student Portal" navItems={studentNav}>
+      <DashboardShell role="STUDENT" navItems={studentNav}>
         <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
           <p className="text-xs text-slate-500">Loading lesson content...</p>
@@ -84,9 +190,10 @@ export default function StudentLessonViewerPage() {
 
   if (error || !course) {
     return (
-      <DashboardShell roleTitle="Student Portal" navItems={studentNav}>
+      <DashboardShell role="STUDENT" navItems={studentNav}>
         <div className="space-y-6 max-w-4xl mx-auto py-12 text-center">
           <Card className="p-8 text-center space-y-4">
+            <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
             <h2 className="text-lg font-bold text-slate-900">Lesson Not Found</h2>
             <p className="text-sm text-slate-500">{error || 'The requested course lesson could not be found.'}</p>
             <Link href="/student/learn">
@@ -102,23 +209,38 @@ export default function StudentLessonViewerPage() {
   const chapter = chapters.find((ch) => ch.id === chapterId) || chapters[0] || { lessons: [] };
   const chapterLessons = chapter.lessons || [];
   const currentLessonIndex = chapterLessons.findIndex((l) => l.id === lessonId);
-  const lesson = currentLessonIndex >= 0 ? chapterLessons[currentLessonIndex] : chapterLessons[0] || {
-    id: lessonId,
-    title: 'Lesson Overview',
-    content: {},
-  };
+  const lesson =
+    currentLessonIndex >= 0
+      ? chapterLessons[currentLessonIndex]
+      : chapterLessons[0] || { id: lessonId, title: 'Lesson', content: undefined };
 
   const prevLesson = currentLessonIndex > 0 ? chapterLessons[currentLessonIndex - 1] : null;
-  const nextLesson = currentLessonIndex >= 0 && currentLessonIndex < chapterLessons.length - 1 ? chapterLessons[currentLessonIndex + 1] : null;
+  const nextLesson =
+    currentLessonIndex >= 0 && currentLessonIndex < chapterLessons.length - 1
+      ? chapterLessons[currentLessonIndex + 1]
+      : null;
+
+  const isPrivileged = user?.role === 'ADMIN' || (user?.role === 'INSTRUCTOR' && course.instructorId === user?.id);
+  const isChapterFree = (chapter.order ?? 0) <= 5 || chapter.isFree === true;
+  const unlockedIds = enrollment?.unlockedChapterIds || [];
+  const hasChapterAccess =
+    isPrivileged ||
+    (!chapter.isLocked && Boolean(enrollment) && (isChapterFree || unlockedIds.includes(chapter.id))) ||
+    Boolean(lesson.content !== undefined);
 
   const completedLessonIds = enrollment?.completedLessonIds || [];
   const isCompleted = completedLessonIds.includes(lesson.id);
 
   const handleMarkComplete = async () => {
     setCompleting(true);
+    setActionError(null);
     try {
       if (user && lesson.id) {
         const res = await learningApi.completeLesson(courseId, lesson.id);
+        if (res.error) {
+          setActionError(res.error.message || 'Failed to mark lesson complete');
+          return;
+        }
         if (res?.data) {
           setEnrollment(res.data);
         }
@@ -130,7 +252,7 @@ export default function StudentLessonViewerPage() {
         router.push(`/student/courses/${course.id}/chapters/${chapter.id}/quiz`);
       }
     } catch (err) {
-      alert(err?.message || 'Failed to update lesson completion');
+      setActionError(err?.message || 'Failed to update lesson completion');
     } finally {
       setCompleting(false);
     }
@@ -151,7 +273,7 @@ export default function StudentLessonViewerPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
-                  Chapter {chapter.order !== undefined ? chapter.order : 1}
+                  Chapter {chapter.order !== undefined ? chapter.order : 0}
                 </span>
                 <span className="text-slate-300">·</span>
                 <span className="text-xs text-slate-500 truncate max-w-[200px] sm:max-w-md">
@@ -174,115 +296,114 @@ export default function StudentLessonViewerPage() {
               <ListOrdered className="w-4 h-4 mr-1" /> Curriculum
             </Button>
 
-            <Button
-              variant={isCompleted ? 'secondary' : 'primary'}
-              size="sm"
-              onClick={handleMarkComplete}
-              disabled={completing}
-              className="text-xs font-semibold"
-            >
-              {completing ? (
-                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" />
-              )}
-              {isCompleted ? 'Completed' : 'Mark as Complete'}
-            </Button>
+            {hasChapterAccess && (
+              <Button
+                variant={isCompleted ? 'secondary' : 'primary'}
+                size="sm"
+                onClick={handleMarkComplete}
+                disabled={completing}
+                className="text-xs font-semibold"
+              >
+                {completing ? (
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" />
+                )}
+                {isCompleted ? 'Completed' : 'Mark as Complete'}
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* 2-Column Layout: Lesson Reader Main + Sidebar Curriculum */}
+        {actionError && (
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+        )}
+
+        {/* 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
           {/* Main Lesson Body */}
           <div className="lg:col-span-3 space-y-6">
-            <Card className="p-6 sm:p-8 space-y-6 bg-white border-border shadow-sm">
-              {/* Media Player / Simulated Video Frame */}
-              <div className="relative aspect-video w-full bg-slate-900 rounded-xl overflow-hidden flex flex-col items-center justify-center text-white shadow-inner">
-                <div className="p-4 bg-primary/20 backdrop-blur-md rounded-full border border-primary/40 text-primary mb-3">
-                  <PlayCircle className="w-12 h-12 text-white fill-primary" />
+            {!hasChapterAccess || lesson.content === undefined ? (
+              <Card className="p-8 sm:p-10 text-center space-y-4 bg-white border-border shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 mx-auto flex items-center justify-center">
+                  <Lock className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-white px-4 text-center">{lesson?.title}</h3>
-                <p className="text-xs text-slate-400 mt-1">Interactive Lesson Viewer · {lesson?.duration || 15} mins</p>
-              </div>
-
-              {/* Lesson Text & Lead Content */}
-              <div className="space-y-4 pt-2">
-                <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Overview & Core Principles</h2>
-                <p className="text-sm text-slate-700 leading-relaxed">
-                  {lesson?.content?.lead || (typeof lesson?.content === 'string' ? lesson.content : 'This lesson provides practical, guided instructions to master the technical skills in this module.')}
+                <h2 className="text-xl font-bold text-slate-900">
+                  {!enrollment ? 'Enrollment Required' : `Chapter ${chapter.order} Is Locked`}
+                </h2>
+                <p className="text-sm text-slate-600 max-w-md mx-auto">
+                  {!enrollment
+                    ? 'Enroll in this course for free on the course syllabus page to unlock Chapters 0–5 lessons.'
+                    : `This advanced chapter requires unlocking with ${chapter.coinsCost || 50} Skillority Coins before viewing its lesson materials.`}
                 </p>
-
-                {/* Key Takeaways */}
-                {lesson?.content?.keyTakeaways && Array.isArray(lesson.content.keyTakeaways) && (
-                  <div className="p-4 bg-slate-50 rounded-xl border border-border space-y-2">
-                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Key Takeaways</h4>
-                    <ul className="space-y-1.5 text-xs text-slate-600">
-                      {lesson.content.keyTakeaways.map((point, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Code Snippet Viewer */}
-                {lesson?.content?.codeSnippet && (
-                  <div className="space-y-2 pt-2">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                      <span className="flex items-center gap-1.5">
-                        <Code className="w-4 h-4 text-primary" /> Reference Implementation
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-mono">JavaScript / Node.js</span>
-                    </div>
-                    <pre className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800">
-                      <code>{lesson.content.codeSnippet}</code>
-                    </pre>
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Pagination & Navigation */}
-              <div className="pt-6 border-t border-border flex items-center justify-between">
                 <div>
-                  {prevLesson ? (
-                    <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/lessons/${prevLesson.id}`}>
-                      <Button variant="outline" size="sm" className="text-xs">
-                        <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Previous Lesson
-                      </Button>
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
+                  <Link href={`/student/courses/${course.id}`}>
+                    <Button variant="primary" size="md" className="text-xs">
+                      Go to Course Syllabus
+                    </Button>
+                  </Link>
+                </div>
+              </Card>
+            ) : (
+              <Card className="p-6 sm:p-8 space-y-6 bg-white border-border shadow-sm">
+                <div className="relative aspect-video w-full bg-slate-900 rounded-xl overflow-hidden flex flex-col items-center justify-center text-white shadow-inner">
+                  <div className="p-4 bg-primary/20 backdrop-blur-md rounded-full border border-primary/40 text-primary mb-3">
+                    <PlayCircle className="w-12 h-12 text-white fill-primary" />
+                  </div>
+                  <h3 className="text-base font-bold text-white px-4 text-center">{lesson?.title}</h3>
+                  <p className="text-xs text-slate-400 mt-1">Interactive Lesson Viewer · {lesson?.duration || 15} mins</p>
                 </div>
 
-                <div>
-                  {nextLesson ? (
-                    <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/lessons/${nextLesson.id}`}>
-                      <Button variant="primary" size="sm" className="text-xs">
-                        Next Lesson <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/quiz`}>
-                      <Button variant="primary" size="sm" className="text-xs bg-amber-600 hover:bg-amber-700 text-white">
-                        <HelpCircle className="w-3.5 h-3.5 mr-1" /> Take Chapter Quiz
-                      </Button>
-                    </Link>
-                  )}
+                {/* Structured Lesson Body */}
+                <div className="space-y-4 pt-2">
+                  <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Overview &amp; Core Principles</h2>
+                  {renderLessonContent(lesson.content)}
                 </div>
-              </div>
-            </Card>
+
+                {/* Bottom Navigation */}
+                <div className="pt-6 border-t border-border flex items-center justify-between">
+                  <div>
+                    {prevLesson ? (
+                      <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/lessons/${prevLesson.id}`}>
+                        <Button variant="outline" size="sm" className="text-xs">
+                          <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Previous Lesson
+                        </Button>
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+
+                  <div>
+                    {nextLesson ? (
+                      <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/lessons/${nextLesson.id}`}>
+                        <Button variant="primary" size="sm" className="text-xs">
+                          Next Lesson <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Link href={`/student/courses/${course.id}/chapters/${chapter.id}/quiz`}>
+                        <Button variant="primary" size="sm" className="text-xs bg-amber-600 hover:bg-amber-700 text-white">
+                          <HelpCircle className="w-3.5 h-3.5 mr-1" /> Take Chapter Quiz
+                        </Button>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            )}
           </div>
 
-          {/* Sidebar Drawer: Chapter Curriculum */}
+          {/* Sidebar Drawer */}
           <div className={`lg:col-span-1 lg:block ${mobileDrawerOpen ? 'block' : 'hidden lg:block'}`}>
             <Card className="p-4 space-y-4 bg-white border-border shadow-sm sticky top-24">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Curriculum</h3>
-                  <p className="text-sm font-bold text-slate-900">Chapter {chapter.order !== undefined ? chapter.order : 1}</p>
+                  <p className="text-sm font-bold text-slate-900">Chapter {chapter.order !== undefined ? chapter.order : 0}</p>
                 </div>
                 <Badge variant="outline" className="text-[10px]">
                   {chapterLessons.length} Lessons
@@ -312,7 +433,6 @@ export default function StudentLessonViewerPage() {
                   );
                 })}
 
-                {/* Quiz link in curriculum */}
                 {chapter.quiz && (
                   <div className="pt-2 border-t border-border mt-3">
                     <Link
@@ -322,7 +442,9 @@ export default function StudentLessonViewerPage() {
                       <span className="flex items-center gap-1.5">
                         <HelpCircle className="w-3.5 h-3.5 text-amber-600" /> Chapter Quiz
                       </span>
-                      <span className="text-[10px] font-bold text-amber-700">+50 Coins</span>
+                      <span className="text-[10px] font-bold text-amber-700">
+                        +{chapter.quiz.rewardCoins || 20} Coins
+                      </span>
                     </Link>
                   </div>
                 )}

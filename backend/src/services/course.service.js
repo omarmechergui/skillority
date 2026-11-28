@@ -63,6 +63,15 @@ export async function listCourses({
           },
         },
         _count: { select: { chapters: true, enrollments: true } },
+        ...(isOwnerInstructor || isAdmin
+          ? {
+              chapters: {
+                select: {
+                  _count: { select: { lessons: true } },
+                },
+              },
+            }
+          : {}),
       },
     }),
   ]);
@@ -70,6 +79,11 @@ export async function listCourses({
   const sanitizedCourses = courses.map((course) => {
     if (course.instructor && course.instructor.email) {
       delete course.instructor.email;
+    }
+    if (Array.isArray(course.chapters)) {
+      const totalLessons = course.chapters.reduce((sum, ch) => sum + (ch._count?.lessons || 0), 0);
+      course._count = { ...(course._count || {}), lessons: totalLessons };
+      delete course.chapters;
     }
     return course;
   });
@@ -137,12 +151,12 @@ export async function getCourseById(courseId, { user = null, includeContent = fa
     const isUnlocked = isPrivileged || Boolean(enrollment && enrollment.unlockedChapterIds?.includes(chapter.id));
     const canAccessContent = isPrivileged || (isFreeChapter && enrollment) || isUnlocked;
 
-    // Sanitize chapter quiz: Strip correctAnswer and explanation for non-privileged users
+    // Sanitize chapter quiz: Strip answer keys (correctAnswer, correctOptionIndex) and explanation for non-privileged users
     let sanitizedQuiz = chapter.quiz;
     if (sanitizedQuiz && typeof sanitizedQuiz === 'object' && !isPrivileged) {
       const questions = Array.isArray(sanitizedQuiz.questions)
         ? sanitizedQuiz.questions.map((q) => {
-            const { correctAnswer, explanation, ...safeQ } = q;
+            const { correctAnswer, correctOptionIndex, explanation, ...safeQ } = q;
             return safeQ;
           })
         : [];
@@ -170,12 +184,12 @@ export async function getCourseById(courseId, { user = null, includeContent = fa
     };
   });
 
-  // 5. Sanitize finalAssessment: Strip correctAnswer and explanation for non-privileged users
+  // 5. Sanitize finalAssessment: Strip answer keys (correctAnswer, correctOptionIndex) and explanation for non-privileged users
   let sanitizedFinalAssessment = course.finalAssessment;
   if (sanitizedFinalAssessment && typeof sanitizedFinalAssessment === 'object' && !isPrivileged) {
     const questions = Array.isArray(sanitizedFinalAssessment.questions)
       ? sanitizedFinalAssessment.questions.map((q) => {
-          const { correctAnswer, explanation, ...safeQ } = q;
+          const { correctAnswer, correctOptionIndex, explanation, ...safeQ } = q;
           return safeQ;
         })
       : [];
@@ -387,4 +401,330 @@ export async function reviewCourseDecision(courseId, { status, reviewNote }) {
       reviewNote,
     },
   });
+}
+
+/**
+ * Instructor-scoped dashboard metrics across courses owned by instructorId.
+ */
+export async function getInstructorDashboardSummary(instructorId) {
+  const courses = await prisma.course.findMany({
+    where: { instructorId },
+    orderBy: { updatedAt: 'desc' },
+    include: {
+      chapters: {
+        select: {
+          id: true,
+          _count: { select: { lessons: true } },
+        },
+      },
+      _count: { select: { enrollments: true, chapters: true } },
+    },
+  });
+
+  const courseIds = courses.map((c) => c.id);
+  const statusCounts = {
+    PUBLISHED: 0,
+    PENDING_REVIEW: 0,
+    APPROVED: 0,
+    DRAFT: 0,
+    REJECTED: 0,
+    ARCHIVED: 0,
+  };
+  for (const c of courses) {
+    statusCounts[c.status] = (statusCounts[c.status] || 0) + 1;
+  }
+
+  let totalEnrollments = 0;
+  let uniqueStudentsCount = 0;
+  let avgProgressPercent = 0;
+  let completionRate = 0;
+  let quizAverage = 0;
+  let recentStudents = [];
+  const perCourseStats = new Map();
+
+  if (courseIds.length > 0) {
+    const [enrollments, quizAttempts] = await Promise.all([
+      prisma.enrollment.findMany({
+        where: { courseId: { in: courseIds } },
+        orderBy: { updatedAt: 'desc' },
+        include: {
+          user: { select: { id: true, email: true, profile: true } },
+          course: { select: { id: true, title: true } },
+        },
+      }),
+      prisma.quizAttempt.findMany({
+        where: { chapter: { courseId: { in: courseIds } } },
+        select: { userId: true, score: true },
+      }),
+    ]);
+
+    totalEnrollments = enrollments.length;
+    const uniqueStudentIds = new Set(enrollments.map((e) => e.userId));
+    uniqueStudentsCount = uniqueStudentIds.size;
+
+    const completedCount = enrollments.filter((e) => e.isCompleted || e.progressPercent >= 100).length;
+    const progressSum = enrollments.reduce((sum, e) => sum + (Number(e.progressPercent) || 0), 0);
+    avgProgressPercent = totalEnrollments > 0 ? Math.round(progressSum / totalEnrollments) : 0;
+    completionRate = totalEnrollments > 0 ? Math.round((completedCount / totalEnrollments) * 100) : 0;
+
+    if (quizAttempts.length > 0) {
+      const qSum = quizAttempts.reduce((sum, a) => sum + (Number(a.score) || 0), 0);
+      quizAverage = Math.round(qSum / quizAttempts.length);
+    }
+
+    for (const e of enrollments) {
+      const stat = perCourseStats.get(e.courseId) || { count: 0, completed: 0, progressSum: 0 };
+      stat.count += 1;
+      if (e.isCompleted || e.progressPercent >= 100) stat.completed += 1;
+      stat.progressSum += Number(e.progressPercent) || 0;
+      perCourseStats.set(e.courseId, stat);
+    }
+
+    recentStudents = enrollments.slice(0, 6).map((e) => {
+      const p = e.user?.profile;
+      const fullName = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : '';
+      return {
+        id: e.userId,
+        enrollmentId: e.id,
+        name: fullName || e.user?.email || 'Student',
+        email: e.user?.email || '',
+        avatar: p?.avatar || null,
+        courseId: e.courseId,
+        courseTitle: e.course?.title || '',
+        progressPercent: Math.round(Number(e.progressPercent) || 0),
+        isCompleted: Boolean(e.isCompleted),
+        updatedAt: e.updatedAt,
+      };
+    });
+  }
+
+  const enrichedCourses = courses.map((c) => {
+    const totalChapters = c.chapters?.length || c._count?.chapters || 0;
+    const totalLessons = (c.chapters || []).reduce((sum, ch) => sum + (ch._count?.lessons || 0), 0);
+    const cStat = perCourseStats.get(c.id);
+    const cCompletion = cStat && cStat.count > 0 ? Math.round((cStat.completed / cStat.count) * 100) : 0;
+    return {
+      id: c.id,
+      title: c.title,
+      level: c.level,
+      category: c.category,
+      status: c.status,
+      totalChapters,
+      totalLessons,
+      enrolledStudents: c._count?.enrollments || 0,
+      completionRate: cCompletion,
+      updatedAt: c.updatedAt,
+    };
+  });
+
+  return {
+    stats: {
+      totalCourses: courses.length,
+      activeCourses: statusCounts.PUBLISHED,
+      totalEnrollments,
+      uniqueStudents: uniqueStudentsCount,
+      avgProgressPercent,
+      completionRate,
+      quizAverage,
+      statusCounts,
+    },
+    courses: enrichedCourses,
+    recentStudents,
+  };
+}
+
+/**
+ * Instructor-scoped paginated enrolled students list across courses owned by instructorId.
+ */
+export async function getInstructorEnrolledStudents(
+  instructorId,
+  { page = 1, limit = 18, search = '', courseId = '' } = {}
+) {
+  const courseWhere = { instructorId };
+  if (courseId) courseWhere.id = courseId;
+
+  const ownedCourses = await prisma.course.findMany({
+    where: courseWhere,
+    select: {
+      id: true,
+      title: true,
+      chapters: {
+        select: {
+          id: true,
+          _count: { select: { lessons: true } },
+        },
+      },
+    },
+  });
+
+  if (ownedCourses.length === 0) {
+    return { students: [], total: 0, page: 1, limit: 18, totalPages: 0 };
+  }
+
+  const courseMap = new Map(
+    ownedCourses.map((c) => [
+      c.id,
+      {
+        title: c.title,
+        totalLessons: (c.chapters || []).reduce((sum, ch) => sum + (ch._count?.lessons || 0), 0),
+        chapterIds: (c.chapters || []).map((ch) => ch.id),
+      },
+    ])
+  );
+  const ownedCourseIds = ownedCourses.map((c) => c.id);
+
+  const where = { courseId: { in: ownedCourseIds } };
+  if (search) {
+    where.user = {
+      OR: [
+        { email: { contains: search, mode: 'insensitive' } },
+        { profile: { firstName: { contains: search, mode: 'insensitive' } } },
+        { profile: { lastName: { contains: search, mode: 'insensitive' } } },
+      ],
+    };
+  }
+
+  const boundedLimit = Math.max(1, Math.min(Number(limit) || 18, 100));
+  const boundedPage = Math.max(1, Number(page) || 1);
+
+  const [total, enrollments] = await Promise.all([
+    prisma.enrollment.count({ where }),
+    prisma.enrollment.findMany({
+      where,
+      skip: (boundedPage - 1) * boundedLimit,
+      take: boundedLimit,
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        user: { select: { id: true, email: true, profile: true } },
+      },
+    }),
+  ]);
+
+  const studentIds = Array.from(new Set(enrollments.map((e) => e.userId)));
+  const allChapterIds = Array.from(new Set(ownedCourses.flatMap((c) => c.chapters.map((ch) => ch.id))));
+  const quizAttempts =
+    studentIds.length > 0 && allChapterIds.length > 0
+      ? await prisma.quizAttempt.findMany({
+          where: { userId: { in: studentIds }, chapterId: { in: allChapterIds } },
+          select: { userId: true, chapterId: true, score: true },
+        })
+      : [];
+
+  const quizAvgByStudent = new Map();
+  const scoresByStudent = new Map();
+  for (const qa of quizAttempts) {
+    const arr = scoresByStudent.get(qa.userId) || [];
+    arr.push(Number(qa.score) || 0);
+    scoresByStudent.set(qa.userId, arr);
+  }
+  for (const [sid, arr] of scoresByStudent.entries()) {
+    quizAvgByStudent.set(sid, Math.round(arr.reduce((a, b) => a + b, 0) / arr.length));
+  }
+
+  const students = enrollments.map((e) => {
+    const p = e.user?.profile;
+    const fullName = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : '';
+    const cMeta = courseMap.get(e.courseId);
+    return {
+      enrollmentId: e.id,
+      id: e.userId,
+      name: fullName || e.user?.email || 'Student',
+      email: e.user?.email || '',
+      avatar: p?.avatar || null,
+      courseId: e.courseId,
+      courseTitle: cMeta?.title || '',
+      progressPercent: Math.round(Number(e.progressPercent) || 0),
+      completedLessonsCount: e.completedLessonIds?.length || 0,
+      totalLessonsCount: cMeta?.totalLessons || 0,
+      isCompleted: Boolean(e.isCompleted),
+      quizScoreAvg: quizAvgByStudent.has(e.userId) ? `${quizAvgByStudent.get(e.userId)}%` : 'N/A',
+      updatedAt: e.updatedAt,
+    };
+  });
+
+  return {
+    students,
+    total,
+    page: boundedPage,
+    limit: boundedLimit,
+    totalPages: Math.ceil(total / boundedLimit),
+  };
+}
+
+/**
+ * Instructor-scoped single student audit across only courses owned by instructorId.
+ */
+export async function getInstructorStudentDetails(instructorId, studentId) {
+  const enrollments = await prisma.enrollment.findMany({
+    where: {
+      userId: studentId,
+      course: { instructorId },
+    },
+    orderBy: { updatedAt: 'desc' },
+    include: {
+      user: { select: { id: true, email: true, profile: true } },
+      course: {
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          level: true,
+          chapters: {
+            select: {
+              id: true,
+              _count: { select: { lessons: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (enrollments.length === 0) return null;
+
+  const studentUser = enrollments[0].user;
+  const p = studentUser?.profile;
+  const fullName = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : '';
+
+  const ownedChapterIds = enrollments.flatMap((e) => (e.course?.chapters || []).map((ch) => ch.id));
+  const quizAttempts =
+    ownedChapterIds.length > 0
+      ? await prisma.quizAttempt.findMany({
+          where: { userId: studentId, chapterId: { in: ownedChapterIds } },
+          select: { chapterId: true, score: true, passed: true, createdAt: true },
+        })
+      : [];
+
+  const quizScoreAvg =
+    quizAttempts.length > 0
+      ? `${Math.round(quizAttempts.reduce((a, q) => a + (Number(q.score) || 0), 0) / quizAttempts.length)}%`
+      : 'N/A';
+
+  const courses = enrollments.map((e) => {
+    const totalLessons = (e.course?.chapters || []).reduce((sum, ch) => sum + (ch._count?.lessons || 0), 0);
+    return {
+      enrollmentId: e.id,
+      courseId: e.courseId,
+      title: e.course?.title || '',
+      category: e.course?.category || '',
+      level: e.course?.level || '',
+      progressPercent: Math.round(Number(e.progressPercent) || 0),
+      completedLessonsCount: e.completedLessonIds?.length || 0,
+      totalLessonsCount: totalLessons,
+      isCompleted: Boolean(e.isCompleted),
+      updatedAt: e.updatedAt,
+    };
+  });
+
+  return {
+    id: studentUser.id,
+    name: fullName || studentUser.email,
+    email: studentUser.email,
+    avatar: p?.avatar || null,
+    university: p?.university || null,
+    major: p?.major || null,
+    quizScoreAvg,
+    totalEnrollments: courses.length,
+    courses,
+  };
 }

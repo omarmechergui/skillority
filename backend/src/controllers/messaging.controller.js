@@ -1,4 +1,5 @@
 import * as messagingService from '../services/messaging.service.js';
+import { isValidObjectId } from '../utils/validation.js';
 
 export async function getConversations(req, res, next) {
   try {
@@ -11,6 +12,9 @@ export async function getConversations(req, res, next) {
 
 export async function getMessages(req, res, next) {
   try {
+    if (!isValidObjectId(req.params.conversationId)) {
+      return res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid conversationId format' } });
+    }
     const list = await messagingService.getConversationMessages(req.user.id, req.params.conversationId);
     return res.status(200).json({ success: true, data: list });
   } catch (err) {
@@ -20,12 +24,18 @@ export async function getMessages(req, res, next) {
 
 export async function sendMessage(req, res, next) {
   try {
-    const { recipientId, content } = req.body;
-    if (!recipientId || !content) {
-      return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'recipientId and content are required' } });
+    const { recipientId, content } = req.body || {};
+    if (!isValidObjectId(req.params.conversationId)) {
+      return res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid conversationId format' } });
+    }
+    if (!isValidObjectId(recipientId)) {
+      return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'recipientId must be a valid ID' } });
+    }
+    if (typeof content !== 'string' || content.trim().length === 0 || content.length > 2000) {
+      return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'content must be a non-empty string up to 2000 characters' } });
     }
 
-    const msg = await messagingService.sendMessage(req.user.id, req.params.conversationId, recipientId, content);
+    const msg = await messagingService.sendMessage(req.user.id, req.params.conversationId, recipientId, content.trim());
     return res.status(201).json({ success: true, message: 'Message sent', data: msg });
   } catch (err) {
     if (err.statusCode === 403 || err.message === 'FORBIDDEN_NOT_PARTICIPANT') {
@@ -51,6 +61,15 @@ export async function markNotificationRead(req, res, next) {
   try {
     await messagingService.markNotificationAsRead(req.user.id, req.params.id);
     return res.status(200).json({ success: true, message: 'Notification marked as read' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function markAllNotificationsRead(req, res, next) {
+  try {
+    const result = await messagingService.markAllNotificationsAsRead(req.user.id);
+    return res.status(200).json({ success: true, message: 'All notifications marked as read', data: { updatedCount: result.count } });
   } catch (err) {
     next(err);
   }

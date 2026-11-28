@@ -70,6 +70,39 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const updateWalletBalance = useCallback((newBalance) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = {
+        ...prev,
+        wallet: {
+          ...(prev.wallet || {}),
+          balance: newBalance,
+        },
+      };
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('skillority_user', JSON.stringify(updated));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return updated;
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleWalletUpdated = (e) => {
+      if (typeof e.detail?.balance === 'number') {
+        updateWalletBalance(e.detail.balance);
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('skillority:wallet-updated', handleWalletUpdated);
+      return () => window.removeEventListener('skillority:wallet-updated', handleWalletUpdated);
+    }
+  }, [updateWalletBalance]);
+
   const refreshUser = async () => {
     const res = await api.get('/auth/me');
     if (res.data && res.data.user) {
@@ -88,6 +121,7 @@ export function AuthProvider({ children }) {
         loginUser,
         logoutUser,
         refreshUser,
+        updateWalletBalance,
         isAuthenticated: !!user,
       }}
     >

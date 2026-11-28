@@ -65,6 +65,8 @@ export default function CareerPathsCatalogPage() {
           setPaths(pathsRes.data.paths);
         } else if (Array.isArray(pathsRes?.data)) {
           setPaths(pathsRes.data);
+        } else {
+          setPaths([]);
         }
         if (goalsRes?.data) {
           setMyGoals(Array.isArray(goalsRes.data) ? goalsRes.data : []);

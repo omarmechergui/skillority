@@ -1,7 +1,19 @@
 import assert from 'assert';
 import http from 'http';
 import app from '../src/app.js';
+import prisma from '../src/config/database.js';
 import { signAccessToken } from '../src/utils/jwt.js';
+
+const MOCK_USERS = {
+  '64b000000000000000000001': { id: '64b000000000000000000001', email: 's@test.com', role: 'STUDENT', isActive: true, tokenVersion: 0, isVerified: true },
+  '64b000000000000000000002': { id: '64b000000000000000000002', email: 'c@test.com', role: 'COMPANY', isActive: true, tokenVersion: 0, isVerified: true },
+  '64b000000000000000000003': { id: '64b000000000000000000003', email: 'i@test.com', role: 'INSTRUCTOR', isActive: true, tokenVersion: 0, isVerified: true },
+  '64b000000000000000000004': { id: '64b000000000000000000004', email: 'a@test.com', role: 'ADMIN', isActive: true, tokenVersion: 0, isVerified: true },
+};
+
+prisma.user.findUnique = async ({ where }) => {
+  return where?.id && MOCK_USERS[where.id] ? { ...MOCK_USERS[where.id] } : null;
+};
 
 function simulateRequest(app, { method, url, headers = {}, body = null }) {
   return new Promise((resolve) => {
@@ -76,10 +88,10 @@ async function runComprehensiveBackendApiTests() {
     }
   }
 
-  const studentToken = signAccessToken({ id: 'student_1', email: 's@test.com', role: 'STUDENT', tokenVersion: 0 });
-  const companyToken = signAccessToken({ id: 'company_1', email: 'c@test.com', role: 'COMPANY', tokenVersion: 0 });
-  const instructorToken = signAccessToken({ id: 'instructor_1', email: 'i@test.com', role: 'INSTRUCTOR', tokenVersion: 0 });
-  const adminToken = signAccessToken({ id: 'admin_1', email: 'a@test.com', role: 'ADMIN', tokenVersion: 0 });
+  const studentToken = signAccessToken({ id: '64b000000000000000000001', email: 's@test.com', role: 'STUDENT', tokenVersion: 0 });
+  const companyToken = signAccessToken({ id: '64b000000000000000000002', email: 'c@test.com', role: 'COMPANY', tokenVersion: 0 });
+  const instructorToken = signAccessToken({ id: '64b000000000000000000003', email: 'i@test.com', role: 'INSTRUCTOR', tokenVersion: 0 });
+  const adminToken = signAccessToken({ id: '64b000000000000000000004', email: 'a@test.com', role: 'ADMIN', tokenVersion: 0 });
 
   // 1. Health check
   await test('GET /api/health returns status 200 ok', async () => {

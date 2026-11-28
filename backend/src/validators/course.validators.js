@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { safeOptionalHttpUrlSchema } from '../utils/validation.js';
 
 export const createCourseSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters').max(100),
   description: z.string().min(10, 'Description must be at least 10 characters').max(2000),
   category: z.string().min(2, 'Category is required'),
   level: z.string().min(2, 'Level is required'),
-  thumbnail: z.string().url().optional().or(z.literal('')),
+  thumbnail: safeOptionalHttpUrlSchema('Thumbnail'),
   tags: z.array(z.string()).default([]),
 });
 

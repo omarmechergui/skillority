@@ -62,6 +62,8 @@ export default function StudentCareersPage() {
           setOpportunities(oppsRes.data.opportunities);
         } else if (Array.isArray(oppsRes?.data)) {
           setOpportunities(oppsRes.data);
+        } else {
+          setOpportunities([]);
         }
 
         const myApps = Array.isArray(appsRes?.data) ? appsRes.data : [];

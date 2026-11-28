@@ -1607,5 +1607,797 @@ export const COURSE_DEFINITIONS = [
       'Onboarding Walkthroughs, Tooltips & Empty State Copy',
       'Creating a Brand Voice, Tone & Product Glossary Guide'
     ]
+  },
+  // ── Extended Courses (Indices 105–134) for full 100+ instructor coverage ──
+  {
+    title: 'Distributed Caching & Rate Limiting with Redis Cluster',
+    category: 'Software Architecture',
+    level: 'Advanced',
+    description: 'Design resilient caching tiers, distributed locks, sliding-window rate limiters, and Pub/Sub topologies using Redis 7 Cluster.',
+    tags: ['Redis', 'Caching', 'Rate Limiting', 'Distributed Systems'],
+    thumbnail: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Redis Data Structures & Memory Eviction Policies',
+      'Cache-Aside, Write-Through & Stampede Prevention',
+      'Sliding-Window & Token Bucket Rate Limiting with Lua',
+      'Distributed Locks with Redlock & Fencing Tokens',
+      'Redis Cluster Sharding, Sentinel & Failover',
+      'Streams, Consumer Groups & Backpressure Handling',
+      'Production Redis Benchmarking & Memory Optimization Capstone'
+    ]
+  },
+  {
+    title: 'Production Observability with OpenTelemetry & Grafana',
+    category: 'Cloud & DevOps',
+    level: 'Intermediate',
+    description: 'Instrument Node.js and Python microservices with OpenTelemetry traces, Prometheus metrics, and structured logs in Grafana.',
+    tags: ['OpenTelemetry', 'Grafana', 'Observability', 'Tracing'],
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Three Pillars of Observability: Logs, Metrics & Traces',
+      'OpenTelemetry SDK Instrumentation in Node.js',
+      'W3C Trace Context Propagation Across Microservices',
+      'OpenTelemetry Collector Pipelines & Tail Sampling',
+      'Building Golden-Signal Dashboards in Grafana',
+      'SLO Burn-Rate Alerting & Incident Runbooks',
+      'End-to-End Distributed Trace Correlation Lab'
+    ]
+  },
+  {
+    title: 'Next.js Security Hardening & Edge Middleware Engineering',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Lock down App Router server actions, CSP nonces, SSRF boundaries, and tenant-aware edge middleware at production scale.',
+    tags: ['Next.js', 'Security', 'CSP', 'Edge Middleware'],
+    thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Threat Modeling Next.js Server & Client Boundaries',
+      'Hardening Server Actions Against CSRF & Replay',
+      'Strict Content-Security-Policy (CSP) with Per-Request Nonces',
+      'Edge Middleware Tenant Routing & Geo-Blocking',
+      'Preventing Data Exposure in React Server Payloads',
+      'Automated OWASP ZAP & Dependency Audits in CI',
+      'Zero-Trust Full-Stack Security Capstone'
+    ]
+  },
+  {
+    title: 'Retrieval-Augmented Generation (RAG) Evaluation & Tuning',
+    category: 'Data Science & AI',
+    level: 'Advanced',
+    description: 'Engineer hybrid BM25 + dense vector pipelines, reranking models, and automated faithfulness benchmarks for enterprise RAG.',
+    tags: ['RAG', 'LLM', 'Vector Search', 'Evaluation'],
+    thumbnail: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Chunking Strategies for PDFs, Markdown & Tables',
+      'Dense Embeddings vs BM25 Lexical Hybrid Search',
+      'Cross-Encoder Reranking & Context Compression',
+      'Prompt Grounding, Citations & Hallucination Guardrails',
+      'Building Automated RAGAS Faithfulness & Recall Suites',
+      'Semantic Caching & Latency Reduction for LLM APIs',
+      'Multi-Tenant Enterprise Knowledge Assistant Capstone'
+    ]
+  },
+  {
+    title: 'PostgreSQL Internals, Partitioning & Query Tuning',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Go beyond ORMs: analyze EXPLAIN ANALYZE plans, B-Tree/GIN indexes, MVCC vacuuming, and declarative table partitioning.',
+    tags: ['PostgreSQL', 'SQL', 'Indexing', 'Performance'],
+    thumbnail: 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Heap Pages, MVCC Snapshots & Vacuum Mechanics',
+      'Decoding EXPLAIN (ANALYZE, BUFFERS) Query Plans',
+      'B-Tree, Partial, Covering & GIN Full-Text Indexes',
+      'Join Strategies: Nested Loop, Hash Join & Merge Join',
+      'Connection Pooling with PgBouncer & Prepared Statements',
+      'Declarative Time-Range Partitioning for Audit Tables',
+      'High-Throughput OLTP Tuning Case Study'
+    ]
+  },
+  {
+    title: 'Jetpack Compose & Kotlin Multiplatform Shared Modules',
+    category: 'Mobile Development',
+    level: 'Intermediate',
+    description: 'Share business logic, Ktor networking, and SQLDelight persistence across Android and iOS using Kotlin Multiplatform.',
+    tags: ['Kotlin', 'KMP', 'Jetpack Compose', 'Mobile'],
+    thumbnail: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'KMP Expect/Actual Architecture & Gradle Conventions',
+      'Shared Domain Models & Unidirectional Data Flow',
+      'Networking with Ktor Client & Kotlinx Serialization',
+      'Cross-Platform Offline Persistence with SQLDelight',
+      'Adaptive Material 3 UI in Jetpack Compose',
+      'Bridging Shared Flows Cleanly to SwiftUI',
+      'Cross-Platform Offline Expense Tracker Build'
+    ]
+  },
+  {
+    title: 'Cloudflare Workers, Durable Objects & R2 Storage Systems',
+    category: 'Cloud & DevOps',
+    level: 'Intermediate',
+    description: 'Build globally consistent stateful edge services using Cloudflare Workers, Durable Objects, D1 SQLite, and R2 object buckets.',
+    tags: ['Cloudflare', 'Edge', 'Serverless', 'TypeScript'],
+    thumbnail: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'V8 Isolates Lifecycle & Zero-Cold-Start Execution',
+      'Routing, Middleware & Hono APIs on Workers',
+      'Zero-Egress Asset Pipelines with R2 & Presigned URLs',
+      'Strongly Consistent Edge State with Durable Objects',
+      'Real-Time Edge WebSockets & Hibernation API',
+      'Distributed SQLite at the Edge with D1 & Queues',
+      'Global Collaborative Presence Service Capstone'
+    ]
+  },
+  {
+    title: 'OAuth 2.1, OIDC & Passkey Biometric Authentication',
+    category: 'Cybersecurity',
+    level: 'Intermediate',
+    description: 'Implement Authorization Code + PKCE flows, rotating refresh tokens, JWT key rotation, and WebAuthn FIDO2 passkeys.',
+    tags: ['OAuth2', 'OIDC', 'WebAuthn', 'Passkeys'],
+    thumbnail: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'OAuth 2.1 Threat Model & PKCE S256 Mechanics',
+      'OpenID Connect ID Tokens, JWKS & Key Rotation',
+      'Secure Refresh Token Families & Reuse Detection',
+      'WebAuthn / FIDO2 Registration & Assertion Flows',
+      'Multi-Factor Authentication (TOTP & Recovery Codes)',
+      'Tenant RBAC & Policy Enforcement Middleware',
+      'Passkey-First Identity Provider Lab'
+    ]
+  },
+  {
+    title: 'Event Sourcing & CQRS Patterns in Distributed Backends',
+    category: 'Software Architecture',
+    level: 'Advanced',
+    description: 'Model immutable audit ledgers, asynchronous read projections, snapshots, and idempotent sagas in TypeScript and Node.js.',
+    tags: ['Event Sourcing', 'CQRS', 'DDD', 'Architecture'],
+    thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Append-Only Event Stores vs CRUD State Mutation',
+      'Designing Aggregates, Commands & Domain Events',
+      'Optimistic Concurrency Control & Event Versioning',
+      'Async Projections & Eventual Consistency UX',
+      'Checkpointing, Snapshots & Schema Upcasting',
+      'Orchestrated vs Choreographed Saga Compensation',
+      'Auditable FinTech Wallet Ledger Capstone'
+    ]
+  },
+  {
+    title: 'Product Analytics & Experimentation A/B Testing UI/UX',
+    category: 'UI/UX Design',
+    level: 'Intermediate',
+    description: 'Instrument product funnels, retention cohorts, Bayesian A/B UX tests, and ethical conversion flows without dark patterns.',
+    tags: ['Product Analytics', 'A/B Testing', 'UX Research', 'Funnels'],
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Defining North-Star Metrics & Activation Funnels',
+      'Tracking Plans, Event Schemas & Privacy Consent',
+      'Hypothesis-Driven Experiment Design & Sample Size',
+      'Avoiding Peeking Bias & Novelty Effects in UI Tests',
+      'Cohort Retention Heatmaps & Drop-off Diagnostics',
+      'Qualitative Session Replays Combined with Quantitative KPIs',
+      'Onboarding Redesign Experimentation Case Study'
+    ]
+  },
+  {
+    title: 'Rust Systems Programming for High-Speed Web Backends',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Master ownership, lifetimes, Tokio async runtime, and Axum web services for memory-safe, ultra-low-latency APIs.',
+    tags: ['Rust', 'Axum', 'Tokio', 'Backend'],
+    thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Ownership, Borrowing & Zero-Cost Abstractions',
+      'Error Handling with Result, Thiserror & Anyhow',
+      'Tokio Tasks, Channels & Structured Concurrency',
+      'Building Typed REST Endpoints with Axum & Tower',
+      'Compile-Time Checked SQL with SQLx',
+      'Profiling Flamegraphs & Zero-Copy Serialization',
+      'High-Throughput Webhook Ingestion Service Build'
+    ]
+  },
+  {
+    title: 'Fine-Tuning Open-Weight LLMs with LoRA & vLLM Serving',
+    category: 'Data Science & AI',
+    level: 'Advanced',
+    description: 'Curate instruction datasets, run QLoRA parameter-efficient fine-tuning, and deploy quantized models using PagedAttention.',
+    tags: ['LLM', 'LoRA', 'vLLM', 'PyTorch'],
+    thumbnail: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Instruction Dataset Curation, Deduplication & ChatML',
+      'Math & Memory Footprint of LoRA & 4-bit QLoRA',
+      'Supervised Fine-Tuning (SFT) with PEFT & TRL',
+      'Alignment Fundamentals with Direct Preference Optimization (DPO)',
+      'Quantization Formats: AWQ, GPTQ & GGUF Benchmarks',
+      'High-Concurrency Serving with vLLM & Continuous Batching',
+      'Domain-Specific Bilingual Assistant Fine-Tune Capstone'
+    ]
+  },
+  {
+    title: 'Cross-Browser End-to-End Testing Automation with Playwright',
+    category: 'Web Development',
+    level: 'Intermediate',
+    description: 'Build flake-free Playwright suites with Page Objects, network mocking, trace debugging, and sharded GitHub Actions runs.',
+    tags: ['Playwright', 'QA Automation', 'TypeScript', 'Testing'],
+    thumbnail: 'https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Auto-Waiting Locators & Resilient Accessibility Selectors',
+      'Authenticated Browser Context Reuse Across Tests',
+      'Page Object Models & Modular Test Fixtures',
+      'API Request Context Setup & Network Route Interception',
+      'Trace Viewer Time-Travel & Visual Screenshot Diffs',
+      'CI Sharding, Retries & HTML Report Publishing',
+      'Full-Stack Regression Suite for SaaS Checkout Lab'
+    ]
+  },
+  {
+    title: 'iOS Concurrency with Swift 6 Actors & SwiftData Persistence',
+    category: 'Mobile Development',
+    level: 'Advanced',
+    description: 'Eliminate data races using Swift 6 strict concurrency, AsyncSequence streams, and modern SwiftData offline models.',
+    tags: ['Swift 6', 'iOS', 'Concurrency', 'SwiftData'],
+    thumbnail: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Tasks, Structured TaskGroups & Cancellation',
+      'Actors, MainActor Isolation & Sendable Guarantees',
+      'Bridging Legacy Delegates to AsyncStream',
+      'Schema Modeling & Migrations with SwiftData',
+      'Background Cloud Sync & Conflict Resolution',
+      'Instruments Time Profiler & Hang Diagnostics',
+      'Offline-First Swift 6 Habit Tracker Capstone'
+    ]
+  },
+  {
+    title: 'Kubernetes Security: RBAC, NetworkPolicies & OPA Gatekeeper',
+    category: 'Cloud & DevOps',
+    level: 'Advanced',
+    description: 'Harden multi-tenant clusters with least-privilege RBAC, Cilium eBPF network policies, pod security standards, and OPA.',
+    tags: ['Kubernetes', 'Security', 'OPA', 'RBAC'],
+    thumbnail: 'https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Kubernetes Threat Surface: Control Plane to Workloads',
+      'Least-Privilege RBAC Roles, Bindings & ServiceAccounts',
+      'Pod Security Standards (Restricted Profile) & Seccomp',
+      'Zero-Trust East-West Traffic with NetworkPolicies',
+      'Admission Control Policies with OPA Gatekeeper & Kyverno',
+      'Image Signing with Cosign & Runtime Anomaly Alerts',
+      'Multi-Tenant Hardened Cluster Audit Capstone'
+    ]
+  },
+  {
+    title: 'Digital Forensics & Malware Traffic Analysis Fundamentals',
+    category: 'Cybersecurity',
+    level: 'Intermediate',
+    description: 'Investigate suspicious endpoint memory dumps, malicious PCAP network traces, and persistence artifacts in isolated sandboxes.',
+    tags: ['DFIR', 'Forensics', 'Wireshark', 'Blue Team'],
+    thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Chain of Custody & Disk Image Acquisition',
+      'Wireshark PCAP Triage: DNS Beacons & TLS Fingerprints',
+      'Volatile Memory Triage with Volatility 3',
+      'Windows & Linux Persistence Mechanism Hunting',
+      'Writing YARA Rules for Payload Detection',
+      'Timeline Reconstruction & Incident Root-Cause Reporting',
+      'Simulated Ransomware Investigation Lab'
+    ]
+  },
+  {
+    title: 'Multi-Tenant SaaS Architecture: Isolation, Billing & Quotas',
+    category: 'Software Architecture',
+    level: 'Intermediate',
+    description: 'Design tenant-aware schemas, noisy-neighbor rate throttling, metered usage billing, and SSO onboarding for B2B SaaS.',
+    tags: ['SaaS', 'Multi-Tenancy', 'Architecture', 'Billing'],
+    thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Shared-DB vs Schema-Per-Tenant vs Dedicated Isolation',
+      'Enforcing Tenant Boundaries Automatically in Middleware',
+      'Noisy-Neighbor Protections & Per-Tenant Rate Quotas',
+      'Seat-Based & Usage-Metered Subscription State Machines',
+      'Enterprise SAML / OIDC Directory Provisioning',
+      'Tenant Onboarding Data Pipelines & Audit Logging',
+      'B2B Workspace SaaS Architecture Blueprint Capstone'
+    ]
+  },
+  {
+    title: 'Motion Design for Web Interfaces with Framer Motion & GSAP',
+    category: 'UI/UX Design',
+    level: 'Intermediate',
+    description: 'Choreograph fluid layout transitions, scroll-linked narratives, and reduced-motion accessible spring physics in React.',
+    tags: ['Motion Design', 'Framer Motion', 'UI Animation', 'React'],
+    thumbnail: 'https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Twelve Principles of UI Choreography & Spring Physics',
+      'Shared LayoutId Transitions & Exit Animations',
+      'GPU-Composited Transforms Without Layout Thrashing',
+      'Scroll-Linked Progress & Sticky Storytelling Sections',
+      'Gesture-Driven Drawers, Cards & Drag Reordering',
+      'Respecting Prefers-Reduced-Motion Accessibility',
+      'Interactive SaaS Product Showcase Capstone'
+    ]
+  },
+  {
+    title: 'DuckDB, Polars & Modern In-Process Data Analytics',
+    category: 'Data Science & AI',
+    level: 'Intermediate',
+    description: 'Analyze gigabytes of Parquet and CSV datasets locally in milliseconds using vectorized Polars DataFrames and DuckDB SQL.',
+    tags: ['DuckDB', 'Polars', 'Data Engineering', 'Python'],
+    thumbnail: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Columnar Storage, Arrow Memory & Vectorized Execution',
+      'Polars Expressions, LazyFrames & Query Optimization',
+      'Querying Remote Parquet Lakes Directly with DuckDB',
+      'Window Functions, ASOF Joins & Time-Series Rollups',
+      'Zero-Copy Interop Between DuckDB, Polars & PyArrow',
+      'Lightweight Local Data Apps Without Cluster Overhead',
+      'E-Commerce Telemetry Lakehouse Benchmark Lab'
+    ]
+  },
+  {
+    title: 'React Native Offline Sync Engines with WatermelonDB',
+    category: 'Mobile Development',
+    level: 'Advanced',
+    description: 'Architect instant-response mobile apps that mutate local SQLite optimistically and reconcile deltas reliably when back online.',
+    tags: ['React Native', 'Offline-First', 'SQLite', 'Sync'],
+    thumbnail: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Why Network-First UI Breaks Field Engineering Apps',
+      'Lazy-Loaded Models & Indexed Queries in WatermelonDB',
+      'Optimistic Local Writes & Pending Mutation Queues',
+      'Building Pull/Push Incremental Sync Protocols on Node.js',
+      'Handling Field-Level Merge Conflicts & Tombstones',
+      'Resumable Background Media Attachments',
+      'Field Inspection Offline Mobile App Capstone'
+    ]
+  },
+  {
+    title: 'WebSockets, WebRTC & Real-Time Collaboration Infrastructure',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Build sub-50ms presence cursors, WebRTC peer media rooms, TURN relays, and CRDT state convergence with Yjs.',
+    tags: ['WebRTC', 'CRDT', 'Yjs', 'Real-Time'],
+    thumbnail: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Signaling Servers, ICE Candidates & STUN/TURN Traversal',
+      'Peer-to-Peer Audio/Video Tracks & Simulcast Bitrates',
+      'Conflict-Free Replicated Data Types (CRDTs) Explained',
+      'Collaborative Rich-Text Editing with Yjs Providers',
+      'Horizontal Scaling with Redis Pub/Sub Adapters',
+      'Presence Cursors, Typing Indicators & Reconnection Backoff',
+      'Multiplayer Whiteboard & Voice Room Capstone'
+    ]
+  },
+  {
+    title: 'Python Concurrency: Asyncio, Multiprocessing & FastAPI',
+    category: 'Web Development',
+    level: 'Intermediate',
+    description: 'Understand the GIL, event-loop scheduling, CPU worker pools, and high-throughput async database drivers in Python 3.12+.',
+    tags: ['Python', 'Asyncio', 'FastAPI', 'Performance'],
+    thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Event Loops, Coroutines & Blocking Pitfalls Explained',
+      'Concurrent I/O with Gather, TaskGroup & Semaphores',
+      'Offloading CPU Work to ProcessPoolExecutor & Celery',
+      'Async HTTP Clients (HTTPX) & Connection Pooling',
+      'Streaming SSE Responses & Background Tasks in FastAPI',
+      'Profiling Async Bottlenecks & Memory Leaks',
+      'High-Throughput Price Aggregator API Capstone'
+    ]
+  },
+  {
+    title: 'DevOps Platform Engineering: Internal Developer Portals',
+    category: 'Cloud & DevOps',
+    level: 'Intermediate',
+    description: 'Reduce cognitive load by creating golden-path service templates, ephemeral preview environments, and Backstage catalogs.',
+    tags: ['Platform Engineering', 'Backstage', 'DevOps', 'Automation'],
+    thumbnail: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Platform-as-a-Product Mindset & DORA Metrics',
+      'Self-Service Golden Path Repository Templates',
+      'Ephemeral Pull-Request Preview Environments in CI',
+      'Service Catalogs, Ownership Metadata & Scorecards',
+      'Automated Secret Provisioning with External Secrets',
+      'Self-Healing Runbooks & Developer Experience Surveys'
+    ]
+  },
+  {
+    title: 'Zero-Trust Networking, WireGuard Mesh & Identity Proxies',
+    category: 'Cybersecurity',
+    level: 'Intermediate',
+    description: 'Replace legacy perimeter VPNs with identity-aware proxies, cryptographic WireGuard tunnels, and mTLS service identities.',
+    tags: ['Zero-Trust', 'WireGuard', 'mTLS', 'Networking'],
+    thumbnail: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Limitations of Castle-and-Moat VPN Topologies',
+      'Cryptographic Tunnels & Key Exchange in WireGuard',
+      'Mutual TLS (mTLS) Certificate Lifecycle with SPIFFE',
+      'Identity-Aware Reverse Proxies for Internal Admin Tools',
+      'Device Posture Attestation & Short-Lived Certificates',
+      'Auditing East-West Encrypted Flows Without Downtime'
+    ]
+  },
+  {
+    title: 'Data Contracts, dbt Modeling & Analytics Engineering',
+    category: 'Data Science & AI',
+    level: 'Intermediate',
+    description: 'Transform raw warehouse tables into tested, documented star-schema marts using dbt incremental models and data contracts.',
+    tags: ['dbt', 'Analytics Engineering', 'SQL', 'Data Quality'],
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Staging, Intermediate & Mart Layer Modeling Patterns',
+      'Dimensional Star Schemas & Slowly Changing Dimensions',
+      'Incremental Models, Snapshots & Late-Arriving Facts',
+      'Automated Schema Tests & Freshness SLAs in dbt',
+      'Upstream Producer Data Contracts with CI Checks',
+      'Self-Service Metric Lineage Documentation'
+    ]
+  },
+  {
+    title: 'Microkernel & Plugin Architectures in Modern Applications',
+    category: 'Software Architecture',
+    level: 'Intermediate',
+    description: 'Design extensible applications with stable plugin SDKs, lifecycle hooks, sandboxed execution, and backward compatibility.',
+    tags: ['Plugin Systems', 'SDK Design', 'Architecture', 'TypeScript'],
+    thumbnail: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Core Microkernel Boundaries vs Plugin Capabilities',
+      'Typed Event Buses, Extension Registries & Hooks',
+      'Dependency Injection & Versioned Public Contracts',
+      'Isolating Untrusted Extensions Safely with Sandboxes',
+      'Dynamic Plugin Discovery & Configuration Validation',
+      'Testing Plugin Compatibility Across Releases'
+    ]
+  },
+  {
+    title: 'Localization (i18n), RTL Layouts & Multilingual Product Design',
+    category: 'UI/UX Design',
+    level: 'Beginner',
+    description: 'Craft seamless Arabic RTL and French/English LTR user interfaces using CSS logical properties, ICU plurals, and layout audits.',
+    tags: ['i18n', 'RTL', 'Arabic UX', 'Accessibility'],
+    thumbnail: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'LTR vs RTL Reading Order & Directional Iconography',
+      'CSS Logical Properties (Inline-Start, Margin-Block)',
+      'ICU MessageFormat Plurals, Dates & Currency Rules',
+      'Bidirectional Text Handling & Mixed English/Arabic Copy',
+      'Managing Translation Keys & Pseudolocalization Audits'
+    ]
+  },
+  {
+    title: 'Flutter Animations, CustomPainter & 120fps Shaders',
+    category: 'Mobile Development',
+    level: 'Intermediate',
+    description: 'Build bespoke interactive charts, physics-driven gestures, and GPU fragment shaders smoothly inside Flutter apps.',
+    tags: ['Flutter', 'Animations', 'CustomPainter', 'Dart'],
+    thumbnail: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Implicit vs Explicit AnimationControllers & Tweens',
+      'Mastering Canvas Paths & Transforms with CustomPainter',
+      'Spring Physics Simulations & Draggable Sheets',
+      'Impeller Rendering Engine & Avoiding Repaint Boundaries',
+      'Integrating Custom GLSL Fragment Shaders',
+      'Smooth 120fps Interactive Analytics Widget Build'
+    ]
+  },
+  {
+    title: 'GraphQL Federation & Distributed Schema Governance',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Compose multiple domain subgraphs behind a unified Apollo Router with entity resolution, caching, and safe schema checks.',
+    tags: ['GraphQL', 'Federation', 'API Architecture', 'Node.js'],
+    thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Supergraphs, Subgraphs & Entity Key Directives',
+      'Resolving Cross-Service Entities Efficiently with DataLoader',
+      'Schema Registry Composition & Breaking-Change Checks',
+      'Query Complexity Cost Limits & Persisted Queries',
+      'JWT Claims Forwarding & Subgraph Authorization',
+      'Unified Federated Commerce Gateway Capstone'
+    ]
+  },
+  {
+    title: 'Design Critique Workshops & Stakeholder Presentation Skills',
+    category: 'UI/UX Design',
+    level: 'Beginner',
+    description: 'Lead structured design critiques, articulate UX tradeoffs to product/engineering leads, and align teams around user goals.',
+    tags: ['UX Leadership', 'Design Critique', 'Communication', 'Product'],
+    thumbnail: 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Framing Problem Statements Before Sharing Mockups',
+      'Running Blameless & Actionable Team Critiques',
+      'Translating UX Tradeoffs into Business & Engineering Impact',
+      'Documenting Decisions & Handoff Expectations Clearly',
+      'Presenting Final Case Studies to Hiring Panels'
+    ]
+  },
+  // ── Extra Courses (Indices 135–149) -> 150 Total Courses for 100% Instructor Coverage ──
+  {
+    title: 'WebAssembly (WASM) with Rust for Compute-Heavy Web Apps',
+    category: 'Web Development',
+    level: 'Advanced',
+    description: 'Compile Rust modules to WebAssembly for client-side image processing, parsers, and audio DSP inside Next.js apps.',
+    tags: ['WebAssembly', 'Rust', 'Performance', 'Browser APIs'],
+    thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'WASM Linear Memory, Toolchains & Wasm-Pack Setup',
+      'Bridging JavaScript Strings & TypedArrays with Wasm-Bindgen',
+      'Offloading Heavy Work to Web Workers Without Blocking UI',
+      'SIMD Vectorization & Streaming Module Instantiation',
+      'Profiling WASM Heap Allocations & Binary Size Reduction',
+      'Client-Side Image Filter & Markdown Parser Build',
+      'Browser Compute Pipeline Capstone & Benchmarks'
+    ]
+  },
+  {
+    title: 'Next.js Monorepos with Turborepo, pnpm & Shared Design Packages',
+    category: 'Web Development',
+    level: 'Intermediate',
+    description: 'Scale multi-app TypeScript repositories with Turborepo remote build caching, internal UI packages, and changesets.',
+    tags: ['Turborepo', 'pnpm', 'Monorepo', 'TypeScript'],
+    thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Workspace Topologies with pnpm-workspace.yaml',
+      'Internal vs Published Packages & TSConfig Inheritance',
+      'Task Pipelines, Caching & Affected-Only CI Runs',
+      'Sharing Zod Validators Across Frontend and Express APIs',
+      'Versioning Internal Releases with Changesets',
+      'Remote Caching & Fast PR Merge Queues'
+    ]
+  },
+  {
+    title: 'Android Coroutines, Flow & Clean MVVM Architecture',
+    category: 'Mobile Development',
+    level: 'Intermediate',
+    description: 'Build predictable Android architectures using StateFlow, SharedFlow, Room offline caching, and Hilt dependency injection.',
+    tags: ['Android', 'Kotlin', 'Coroutines', 'MVVM'],
+    thumbnail: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Structured Concurrency, Dispatchers & ViewModelScope',
+      'Cold Flows vs Hot StateFlow & SharedFlow Semantics',
+      'Offline Single-Source-of-Truth Caching with Room & Paging 3',
+      'Dependency Injection Modules & Scopes with Hilt',
+      'Testing Flows Cleanly with Turbine & MockWebServer',
+      'Resilient Offline News Reader App Build'
+    ]
+  },
+  {
+    title: 'React Native Native Modules & TurboModules with JSI',
+    category: 'Mobile Development',
+    level: 'Advanced',
+    description: 'Write synchronous zero-bridge C++, Swift, and Kotlin native integrations under React Native New Architecture.',
+    tags: ['React Native', 'JSI', 'TurboModules', 'Mobile'],
+    thumbnail: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Old JSON Bridge Bottlenecks vs New Architecture Fabric',
+      'Defining Typed Codegen Specs for TurboModules',
+      'Integrating Native Biometric & Hardware Keystore APIs',
+      'High-Frequency Canvas Rendering via Skia & JSI',
+      'Memory Profiling Native HostObjects Across iOS and Android',
+      'Cross-Platform Encrypted Document Scanner Capstone'
+    ]
+  },
+  {
+    title: 'Time-Series Streaming Analytics with Apache Flink & Kafka',
+    category: 'Data Science & AI',
+    level: 'Advanced',
+    description: 'Process unbounded event streams with stateful tumbling/sliding windows, watermarks, and exactly-once sinks.',
+    tags: ['Apache Flink', 'Kafka', 'Streaming', 'Data Engineering'],
+    thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Bounded Batch vs Unbounded Stream Execution Semantics',
+      'Event Time, Processing Time & Watermark Generation',
+      'Tumbling, Sliding & Session Window Aggregations',
+      'Managed Keyed State, Checkpoints & Savepoints',
+      'Handling Late-Arriving Telemetry Without Data Loss',
+      'Real-Time Fraud Velocity Detector Pipeline Capstone'
+    ]
+  },
+  {
+    title: 'Multimodal Vision-Language Models & Document Intelligence',
+    category: 'Data Science & AI',
+    level: 'Intermediate',
+    description: 'Extract structured JSON schemas from complex scanned forms, charts, and invoices using vision-language transformers.',
+    tags: ['Multimodal AI', 'VLM', 'OCR', 'Python'],
+    thumbnail: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Patch Embeddings & Vision-Language Alignment Basics',
+      'Structured JSON Extraction & Pydantic Schema Enforcement',
+      'Preprocessing Noisy Mobile Scans & Multi-Page PDFs',
+      'Confidence Calibration & Human-in-the-Loop Escalation',
+      'Latency vs Accuracy Benchmarks Across VLM Sizes',
+      'Automated Invoice & Receipt Extraction Service Build'
+    ]
+  },
+  {
+    title: 'Statistical Inference, Hypothesis Testing & Bayesian Thinking',
+    category: 'Data Science & AI',
+    level: 'Beginner',
+    description: 'Build intuition for confidence intervals, p-values, power calculations, and Bayesian priors for real engineering metrics.',
+    tags: ['Statistics', 'Python', 'Experimentation', 'Data Science'],
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Distributions, Sampling Error & Central Limit Intuition',
+      'Confidence Intervals & Bootstrap Resampling in Python',
+      'Null Hypothesis Significance Testing & Common Fallacies',
+      'Non-Parametric Tests & Variance Reduction (CUPED)',
+      'Introduction to Bayesian Priors & Posterior Updating'
+    ]
+  },
+  {
+    title: 'AWS Serverless Microservices with Lambda, EventBridge & DynamoDB',
+    category: 'Cloud & DevOps',
+    level: 'Intermediate',
+    description: 'Build pay-per-use event-driven backends with single-table DynamoDB modeling, Step Functions, and AWS SAM/CDK.',
+    tags: ['AWS Lambda', 'DynamoDB', 'EventBridge', 'Serverless'],
+    thumbnail: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Single-Table Access Patterns & GSI Modeling in DynamoDB',
+      'EventBridge Buses, Rules & Schema Discovery',
+      'Idempotent Lambda Handlers & SQS Dead-Letter Queues',
+      'Orchestrating Multi-Step Workflows with Step Functions',
+      'Cold Start Tuning, Provisioned Concurrency & CDK Stacks',
+      'Serverless Order Fulfillment Backend Capstone'
+    ]
+  },
+  {
+    title: 'High-Availability Linux Networking: BGP, DNS, HAProxy & Nginx',
+    category: 'Cloud & DevOps',
+    level: 'Advanced',
+    description: 'Configure resilient Layer-4/Layer-7 load balancers, Anycast DNS failover, TLS termination, and kernel TCP tuning.',
+    tags: ['HAProxy', 'Nginx', 'Linux', 'Load Balancing'],
+    thumbnail: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Linux Network Namespaces, Sockets & Sysctl Tuning',
+      'Active-Passive VRRP Failover with Keepalived & HAProxy',
+      'Zero-Downtime Nginx Reloads, Caching & Rate Limits',
+      'TLS 1.3 OCSP Stapling & ACME Automated Renewals',
+      'DDoS Connection Exhaustion Mitigations & Health Checks',
+      'Multi-Region Failover Edge Ingress Lab'
+    ]
+  },
+  {
+    title: 'Supply Chain Security: SBOMs, Sigstore & Dependency Provenance',
+    category: 'Cybersecurity',
+    level: 'Intermediate',
+    description: 'Protect npm, PyPI, and container builds against typosquatting and compromised CI runners using SLSA provenance.',
+    tags: ['Supply Chain Security', 'SBOM', 'Sigstore', 'DevSecOps'],
+    thumbnail: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Anatomy of Real-World OSS Supply Chain Compromises',
+      'Generating SPDX & CycloneDX SBOMs in GitHub Actions',
+      'Lockfile Integrity, Frozen Installs & Scoped Registries',
+      'Keyless OIDC Artifact Signing with Sigstore Cosign',
+      'SLSA Provenance Verification Before Production Deploy'
+    ]
+  },
+  {
+    title: 'Smart Contract Security Audits & EVM Exploit Prevention',
+    category: 'Cybersecurity',
+    level: 'Advanced',
+    description: 'Detect reentrancy, integer overflows, flash-loan oracle manipulation, and access-control bugs using Foundry fuzzing.',
+    tags: ['Solidity Security', 'Foundry', 'Auditing', 'Web3'],
+    thumbnail: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'EVM Storage Slots, Delegatecall & Proxy Upgrade Risks',
+      'Reentrancy Variants & Checks-Effects-Interactions Pattern',
+      'Price Oracle Manipulation & Flash Loan Attack Vectors',
+      'Property-Based Invariant Fuzzing in Foundry',
+      'Writing Clear Severity-Rated Audit Findings'
+    ]
+  },
+  {
+    title: 'Distributed Consensus: Raft, Paxos & Clock Synchronization',
+    category: 'Software Architecture',
+    level: 'Advanced',
+    description: 'Understand leader election, replicated logs, split-brain prevention, TrueTime/HLC clocks, and consensus tradeoffs.',
+    tags: ['Raft', 'Consensus', 'Distributed Systems', 'Algorithms'],
+    thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Why Network Partitions & Unbounded Delays Break Naive Locks',
+      'Leader Election, Terms & Heartbeats in Raft',
+      'Log Replication, Safety Properties & Joint Consensus',
+      'Physical Clocks, NTP Drift & Hybrid Logical Clocks (HLC)',
+      'Linearizability vs Sequential & Causal Consistency',
+      'Implementing a Key-Value Store Over Replicated Logs'
+    ]
+  },
+  {
+    title: 'API Platform Governance: OpenAPI 3.1, SDK Generation & Webhooks',
+    category: 'Software Architecture',
+    level: 'Intermediate',
+    description: 'Treat APIs as long-lived developer products with spec-first linting, generated client SDKs, and HMAC webhook signing.',
+    tags: ['OpenAPI', 'API Design', 'Webhooks', 'Developer Experience'],
+    thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Contract-First REST Modeling with OpenAPI 3.1 & Spectral',
+      'Cursor Pagination, Sparse Fieldsets & Idempotency-Key Headers',
+      'RFC 9457 Problem Details for Standardized Error Payloads',
+      'Outbound Webhooks with HMAC-SHA256 Signatures & Retries',
+      'Automating Typed TypeScript & Python SDK Generation',
+      'Public API Changelog & Sunset Policy Governance'
+    ]
+  },
+  {
+    title: 'Data Visualization Design for Executive & Analytical Dashboards',
+    category: 'UI/UX Design',
+    level: 'Intermediate',
+    description: 'Choose high-signal chart encodings, design colorblind-safe sequential scales, and avoid misleading visual distortions.',
+    tags: ['Data Visualization', 'Dashboards', 'UI Design', 'Color Scales'],
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Preattentive Attributes & Visual Perception Hierarchy',
+      'Choosing Charts for Comparison, Trend & Composition',
+      'Designing Accessible Okabe-Ito & Viridis Color Palettes',
+      'Progressive Disclosure: KPI Cards, Drilldowns & Empty States',
+      'High-Density Financial & SaaS Dashboard Critique'
+    ]
+  },
+  {
+    title: 'AI-Assisted Product Prototyping & UX Workflow Integration',
+    category: 'UI/UX Design',
+    level: 'Beginner',
+    description: 'Integrate generative ideation responsibly into discovery sprints, synthetic usability prep, and clickable Figma workflows.',
+    tags: ['UX Prototyping', 'Product Design', 'AI Workflows', 'Figma'],
+    thumbnail: 'https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800&auto=format&fit=crop&q=60',
+    chapterTitles: [
+      'Rapid Problem Framing & Divergent Wireframe Exploration',
+      'Populating Edge-Case Real Data in Figma Components',
+      'Interactive Flow Validation with Real Users First',
+      'Bridging Interactive Prototypes cleanly to Tailwind Code',
+      'Evaluating Accessibility & Tone Beyond Generated Drafts'
+    ]
   }
 ];
+
+const CATEGORY_PREMIUM_CHAPTERS = {
+  'Web Development': [
+    'Production Performance Profiling, Caching & Bundle Optimization',
+    'Security Hardening, Deployment Pipelines & Capstone Review'
+  ],
+  'Mobile Development': [
+    'Offline Persistence, Telemetry & Crash Analytics Integration',
+    'App Store / Play Store Release Pipeline & Capstone Architecture'
+  ],
+  'Data Science & AI': [
+    'Model Evaluation, Drift Monitoring & Latency Benchmarking',
+    'Reproducible Serving API & Production Deployment Capstone'
+  ],
+  'Cloud & DevOps': [
+    'High Availability, Disaster Recovery & Cost Governance',
+    'Production Chaos Drills & End-to-End Infrastructure Capstone'
+  ],
+  'Cybersecurity': [
+    'Automated Security Scanning, Audit Logging & Remediation',
+    'Red/Blue Incident Simulation & Hardening Capstone'
+  ],
+  'Software Architecture': [
+    'Observability, Backpressure & SLA Reliability Engineering',
+    'Architectural Tradeoff Review & Scalability Capstone'
+  ],
+  'UI/UX Design': [
+    'Design QA Handoff, Accessibility Audits & Token Governance',
+    'Portfolio Case Study Storytelling & Final Critique'
+  ]
+};
+
+// Give ~75% of original courses realistic 6-8 chapter progressions so paid chapters (order >= 6) exist across the catalog
+for (let i = 0; i < 105; i++) {
+  const course = COURSE_DEFINITIONS[i];
+  const extras = CATEGORY_PREMIUM_CHAPTERS[course.category] || [
+    'Production Best Practices & Quality Assurance',
+    'Comprehensive Real-World Integration Capstone'
+  ];
+  // First 76 courses (plus all core featured courses including #102) get 7 or 8 chapters so orders 6+ exist as paid chapters;
+  // Remaining courses stay at 5-6 chapters to maintain realistic duration diversity across the catalog.
+  if (i === 0) {
+    // Course 0 already has 6 chapters (orders 0-5); add 2 paid chapters (orders 6 & 7)
+    course.chapterTitles.push(extras[0], extras[1]);
+  } else if (i < 75 || i === 102) {
+    course.chapterTitles.push(`Applied ${course.category.split(' ')[0]} Patterns & Integration`);
+    course.chapterTitles.push(extras[0]);
+    if (i % 3 === 0) {
+      course.chapterTitles.push(extras[1]);
+    }
+  } else if (i % 2 === 0 && i < 95) {
+    course.chapterTitles.push(`Applied ${course.category.split(' ')[0]} Workshop`);
+  }
+}

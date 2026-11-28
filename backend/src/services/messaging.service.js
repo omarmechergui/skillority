@@ -9,7 +9,7 @@ export async function getUserConversations(userId) {
     orderBy: { createdAt: 'desc' },
     take: 200,
     include: {
-      sender: { select: { id: true, profile: true } },
+      sender: { select: { id: true, role: true, profile: true } },
     },
   });
 
@@ -20,7 +20,27 @@ export async function getUserConversations(userId) {
     }
   });
 
-  return Array.from(conversationMap.values());
+  const convList = Array.from(conversationMap.values());
+  const otherUserIds = convList
+    .map(c => (c.senderId === userId ? c.recipientId : c.senderId))
+    .filter(Boolean);
+
+  if (otherUserIds.length > 0) {
+    const otherUsers = await prisma.user.findMany({
+      where: { id: { in: otherUserIds } },
+      select: { id: true, role: true, profile: true },
+    });
+    const userMap = new Map(otherUsers.map(u => [u.id, u]));
+    convList.forEach(c => {
+      const otherId = c.senderId === userId ? c.recipientId : c.senderId;
+      const otherUser = userMap.get(otherId);
+      if (otherUser) {
+        c.otherParticipant = otherUser;
+      }
+    });
+  }
+
+  return convList;
 }
 
 export async function getConversationMessages(userId, conversationId) {
@@ -79,6 +99,13 @@ export async function getUserNotifications(userId) {
 export async function markNotificationAsRead(userId, notificationId) {
   return prisma.notification.updateMany({
     where: { id: notificationId, userId },
+    data: { isRead: true },
+  });
+}
+
+export async function markAllNotificationsAsRead(userId) {
+  return prisma.notification.updateMany({
+    where: { userId, isRead: false },
     data: { isRead: true },
   });
 }

@@ -192,7 +192,7 @@ export default function FinalAssessmentPage() {
                 </div>
                 <div className="h-6 w-px bg-slate-200" />
                 <div className="text-center">
-                  <div className="text-base font-bold text-emerald-600">{assessment.passingPercentage || 80}%</div>
+                  <div className="text-base font-bold text-emerald-600">{assessment.passingPercentage || assessment.passingScore || 80}%</div>
                   <div className="text-[10px] text-slate-500 uppercase tracking-wider">Passing Score</div>
                 </div>
               </div>
@@ -244,7 +244,7 @@ export default function FinalAssessmentPage() {
 
             <div className="space-y-3">
               <h2 className="text-lg font-bold text-slate-900 leading-relaxed">
-                {currentQ.prompt}
+                {currentQ.question || currentQ.prompt || currentQ.title || `Question ${currentIdx + 1}`}
               </h2>
 
               <div className="space-y-3 pt-3">

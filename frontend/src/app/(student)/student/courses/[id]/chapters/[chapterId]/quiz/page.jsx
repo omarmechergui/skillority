@@ -194,7 +194,7 @@ export default function ChapterQuizPage() {
                 Question {currentQuestionIndex + 1} ({currentQuestion.type === 'multiple' ? 'Select all that apply' : 'Single Choice'})
               </span>
               <h2 className="text-lg font-bold text-slate-900 leading-snug">
-                {currentQuestion.prompt}
+                {currentQuestion.question || currentQuestion.prompt || currentQuestion.title || `Question ${currentQuestionIndex + 1}`}
               </h2>
             </div>
 
@@ -310,16 +310,47 @@ export default function ChapterQuizPage() {
             <div className="text-left space-y-4 pt-4 border-t border-border">
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Review Explanations:</h3>
               <div className="space-y-3">
-                {quiz.questions.map((q, idx) => (
-                  <div key={q.id} className="p-4 rounded-xl border border-border bg-slate-50/60 space-y-2 text-xs">
-                    <p className="font-bold text-slate-900">{idx + 1}. {q.prompt}</p>
-                    <p className="text-slate-600">
-                      <strong>Correct Answer:</strong>{' '}
-                      {Array.isArray(q.correctAnswer) ? q.correctAnswer.join(', ') : q.correctAnswer}
-                    </p>
-                    <p className="text-slate-500 italic">Explanation: {q.explanation}</p>
-                  </div>
-                ))}
+                {quiz.questions.map((q, idx) => {
+                  const serverReview = Array.isArray(backendResult?.review)
+                    ? backendResult.review.find((r) => r.questionId === (q.id ?? idx)) || backendResult.review[idx]
+                    : null;
+                  const correctIdx =
+                    serverReview?.correctOptionIndex !== undefined
+                      ? serverReview.correctOptionIndex
+                      : q.correctOptionIndex !== undefined
+                      ? q.correctOptionIndex
+                      : typeof q.correctAnswer === 'number'
+                      ? q.correctAnswer
+                      : -1;
+                  const correctText =
+                    serverReview?.correctAnswerText ||
+                    (typeof q.correctAnswer === 'string'
+                      ? q.correctAnswer
+                      : Array.isArray(q.options) && correctIdx >= 0
+                      ? q.options[correctIdx]
+                      : correctIdx >= 0
+                      ? `Option ${correctIdx + 1}`
+                      : 'Evaluated on server');
+                  const explanation = serverReview?.explanation || q.explanation;
+                  return (
+                    <div key={q.id || idx} className="p-4 rounded-xl border border-border bg-slate-50/60 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold text-slate-900">{idx + 1}. {q.question || q.prompt || q.title}</p>
+                        {serverReview && (
+                          <Badge variant={serverReview.isCorrect ? 'success' : 'danger'} className="text-[10px] shrink-0">
+                            {serverReview.isCorrect ? 'Correct' : 'Incorrect'}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-slate-600">
+                        <strong>Correct Answer:</strong> {correctText}
+                      </p>
+                      {explanation && (
+                        <p className="text-slate-500 italic">Explanation: {explanation}</p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

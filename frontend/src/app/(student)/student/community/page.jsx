@@ -32,7 +32,9 @@ import {
   Clock,
   Send,
   CheckCircle2,
-  Filter
+  Filter,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 
 const categoryIcons = {
@@ -62,6 +64,8 @@ export default function CommunityFeedPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [trendingTopics] = useState([]);
   const [activePeers] = useState([]);
   const [activeCommentPostId, setActiveCommentPostId] = useState(null);
@@ -70,10 +74,23 @@ export default function CommunityFeedPage() {
 
   useEffect(() => {
     async function loadPosts() {
+      setLoading(true);
+      setError(null);
       try {
         const res = await communityApi.getPosts();
-        if (res.data?.data && res.data.data.length > 0) {
-          const livePosts = res.data.data.map(p => ({
+        if (res.error) {
+          setError(res.error.message || 'Failed to load discussions');
+          setPosts([]);
+          return;
+        }
+        const rawPosts = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray(res.data?.posts)
+              ? res.data.posts
+              : (Array.isArray(res.data?.data) ? res.data.data : []));
+
+        if (rawPosts && rawPosts.length > 0) {
+          const livePosts = rawPosts.map(p => ({
             id: p.id,
             title: p.title,
             content: p.content,
@@ -81,20 +98,25 @@ export default function CommunityFeedPage() {
             author: {
               name: [p.author?.profile?.firstName, p.author?.profile?.lastName].filter(Boolean).join(' ') || 'Community Member',
               role: p.author?.role || 'STUDENT',
-              avatar: p.author?.profile?.avatar || '/images/default-avatar.png',
+              avatar: p.author?.profile?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
             },
             tags: p.tags || [],
             likesCount: p.likesCount || 0,
-            commentsCount: p._count?.comments || 0,
+            commentsCount: p._count?.comments || (Array.isArray(p.comments) ? p.comments.length : 0),
             isLiked: false,
             isSaved: false,
             comments: p.comments || [],
-            timestamp: new Date(p.createdAt).toLocaleDateString(),
+            timestamp: p.createdAt ? new Date(p.createdAt).toLocaleDateString() : 'Recently',
           }));
           setPosts(livePosts);
+        } else {
+          setPosts([]);
         }
-      } catch {
-        // Safe fallback
+      } catch (err) {
+        setError(err.message || 'Failed to load discussions');
+        setPosts([]);
+      } finally {
+        setLoading(false);
       }
     }
     loadPosts();
@@ -293,7 +315,23 @@ export default function CommunityFeedPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Main Feed Column */}
           <div className="lg:col-span-2 space-y-5">
-            {filteredPosts.length === 0 ? (
+            {loading ? (
+              <Card className="p-12 text-center space-y-3 bg-white border-border">
+                <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
+                <p className="text-xs text-slate-500">Loading community discussions...</p>
+              </Card>
+            ) : error ? (
+              <Card className="p-8 text-center space-y-3 bg-white border-rose-200">
+                <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+                <h3 className="text-base font-bold text-rose-800">Unable to load discussions</h3>
+                <p className="text-xs text-slate-500">{error}</p>
+                <div className="pt-2">
+                  <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                    Retry
+                  </Button>
+                </div>
+              </Card>
+            ) : filteredPosts.length === 0 ? (
               <Card className="p-12 text-center space-y-3 bg-white border-border">
                 <MessagesSquare className="w-12 h-12 text-slate-300 mx-auto" />
                 <h3 className="text-base font-bold text-slate-800">No discussions found</h3>

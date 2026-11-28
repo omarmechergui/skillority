@@ -17,7 +17,7 @@ export function AuthCard({
     <div className="min-h-screen bg-canvas text-neutral-dark flex flex-col justify-between antialiased selection:bg-primary-light selection:text-primary">
       {/* Top Global Header matching Stitch */}
       <header className="sticky top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-border shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
-        <div className="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between">
+        <div className="h-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between">
           <Link
             href="/"
             className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
@@ -46,7 +46,7 @@ export function AuthCard({
 
       {/* Main Grid: Left Editorial Showcase + Right Form Card */}
       <main className="w-full flex-1 flex flex-col justify-center py-10 lg:py-16">
-        <div className="w-full max-w-7xl mx-auto px-6 lg:px-12">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
           <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left Editorial & Brand Showcase (Stitch Layout) */}
             <div className="hidden lg:flex lg:col-span-5 flex-col justify-between self-stretch p-8 rounded-2xl bg-slate-100/80 border border-slate-200/80 shadow-xs relative overflow-hidden">
@@ -105,7 +105,7 @@ export function AuthCard({
 
             {/* Right Form Card */}
             <div className="col-span-1 lg:col-span-7 flex justify-center">
-              <div className="w-full max-w-lg bg-white p-6 sm:p-10 rounded-2xl border border-border shadow-sm flex flex-col">
+              <div className="w-full max-w-lg bg-white p-5 sm:p-8 md:p-10 rounded-2xl border border-border shadow-sm flex flex-col">
                 <div className="flex flex-col gap-2 mb-6">
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
                   {subtitle && <p className="text-sm text-slate-600">{subtitle}</p>}

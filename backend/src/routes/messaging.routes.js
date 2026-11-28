@@ -6,6 +6,7 @@ import {
   sendMessage,
   getNotifications,
   markNotificationRead,
+  markAllNotificationsRead,
 } from '../controllers/messaging.controller.js';
 
 const router = Router();
@@ -17,6 +18,7 @@ router.post('/conversations/:conversationId', requireAuth, sendMessage);
 
 // Notifications stream
 router.get('/notifications', requireAuth, getNotifications);
+router.patch('/notifications/read-all', requireAuth, markAllNotificationsRead);
 router.patch('/notifications/:id/read', requireAuth, markNotificationRead);
 
 export default router;

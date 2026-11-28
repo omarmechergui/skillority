@@ -1,6 +1,59 @@
 import prisma from '../config/database.js';
 import crypto from 'crypto';
 
+function isQuestionAnswerCorrect(q, selected) {
+  if (selected === undefined || selected === null) return false;
+
+  // Resolve expected correct option index if present
+  const expectedIndex = q.correctOptionIndex !== undefined
+    ? Number(q.correctOptionIndex)
+    : (typeof q.correctAnswer === 'number' ? q.correctAnswer : -1);
+
+  // Resolve expected correct answer text if present
+  let expectedText = undefined;
+  if (typeof q.correctAnswer === 'string') {
+    expectedText = q.correctAnswer;
+  } else if (Array.isArray(q.options) && expectedIndex >= 0 && expectedIndex < q.options.length) {
+    expectedText = q.options[expectedIndex];
+  }
+
+  // 1. Direct number comparison (selected index === expected index)
+  if (typeof selected === 'number' && expectedIndex >= 0 && selected === expectedIndex) {
+    return true;
+  }
+
+  // 2. String comparison
+  if (typeof selected === 'string') {
+    const trimmed = selected.trim();
+    // 2a. Selected is numeric string matching expected index (e.g. "1" === 1)
+    if (expectedIndex >= 0 && !isNaN(trimmed) && Number(trimmed) === expectedIndex) {
+      return true;
+    }
+    // 2b. Selected is option text matching expected option text
+    if (expectedText && trimmed.toLowerCase() === expectedText.trim().toLowerCase()) {
+      return true;
+    }
+    // 2c. Selected matches option text at expectedIndex
+    if (Array.isArray(q.options) && expectedIndex >= 0 && q.options[expectedIndex] && q.options[expectedIndex].trim().toLowerCase() === trimmed.toLowerCase()) {
+      return true;
+    }
+    // 2d. Selected is option text that can be found in options array
+    if (Array.isArray(q.options) && expectedIndex >= 0) {
+      const selectedIdx = q.options.findIndex(opt => typeof opt === 'string' && opt.trim().toLowerCase() === trimmed.toLowerCase());
+      if (selectedIdx === expectedIndex) {
+        return true;
+      }
+    }
+  }
+
+  // 3. Fallback direct equality with q.correctAnswer
+  if (q.correctAnswer !== undefined && selected === q.correctAnswer) {
+    return true;
+  }
+
+  return false;
+}
+
 export async function submitChapterQuiz(userId, chapterId, answers) {
   const chapter = await prisma.chapter.findUnique({
     where: { id: chapterId },
@@ -24,31 +77,47 @@ export async function submitChapterQuiz(userId, chapterId, answers) {
 
   const questions = quiz.questions;
   let correctCount = 0;
-  questions.forEach((q, idx) => {
-    const selected = answers ? answers[q.id || idx] : undefined;
-    if (selected !== undefined && selected === q.correctAnswer) {
-      correctCount++;
-    }
+  const review = questions.map((q, idx) => {
+    const key = (q.id !== undefined && q.id !== null) ? q.id : idx;
+    const selected = answers ? (answers[key] !== undefined ? answers[key] : answers[idx]) : undefined;
+    const isCorrect = isQuestionAnswerCorrect(q, selected);
+    if (isCorrect) correctCount++;
+
+    const expectedIdx = q.correctOptionIndex !== undefined
+      ? Number(q.correctOptionIndex)
+      : (typeof q.correctAnswer === 'number' ? q.correctAnswer : -1);
+    const correctAnswerText = typeof q.correctAnswer === 'string'
+      ? q.correctAnswer
+      : (Array.isArray(q.options) && expectedIdx >= 0 ? q.options[expectedIdx] : null);
+
+    return {
+      questionId: key,
+      question: q.question || q.prompt || q.title || `Question ${idx + 1}`,
+      isCorrect,
+      correctOptionIndex: expectedIdx >= 0 ? expectedIdx : undefined,
+      correctAnswerText,
+      explanation: q.explanation || null,
+    };
   });
 
   const score = Math.round((correctCount / questions.length) * 100);
   const passed = score >= (quiz.passingScore || 70);
 
-  // Check if coins were already awarded for this chapter quiz
-  const priorPassedAttempt = await prisma.quizAttempt.findFirst({
-    where: {
-      userId,
-      chapterId,
-      passed: true,
-      coinsAwarded: { gt: 0 },
-    },
-  });
-
-  // Only award coins on the first passing attempt
-  const coinsReward = (passed && !priorPassedAttempt) ? 20 : 0;
-
-  // Record attempt & reward atomically
+  // Record attempt & reward atomically inside transaction to prevent TOCTOU double-rewards
   return prisma.$transaction(async (tx) => {
+    const priorPassedAttempt = passed
+      ? await tx.quizAttempt.findFirst({
+          where: {
+            userId,
+            chapterId,
+            passed: true,
+            coinsAwarded: { gt: 0 },
+          },
+        })
+      : null;
+
+    const coinsReward = (passed && !priorPassedAttempt) ? 20 : 0;
+
     const attempt = await tx.quizAttempt.create({
       data: {
         userId,
@@ -78,7 +147,7 @@ export async function submitChapterQuiz(userId, chapterId, answers) {
       });
     }
 
-    return { attempt, score, passed, coinsAwarded: coinsReward };
+    return { attempt, score, passed, coinsAwarded: coinsReward, review };
   });
 }
 
@@ -105,8 +174,9 @@ export async function submitFinalAssessment(userId, courseId, answers) {
   const questions = assessment.questions;
   let correctCount = 0;
   questions.forEach((q, idx) => {
-    const selected = answers ? answers[q.id || idx] : undefined;
-    if (selected !== undefined && selected === q.correctAnswer) {
+    const key = (q.id !== undefined && q.id !== null) ? q.id : idx;
+    const selected = answers ? (answers[key] !== undefined ? answers[key] : answers[idx]) : undefined;
+    if (isQuestionAnswerCorrect(q, selected)) {
       correctCount++;
     }
   });

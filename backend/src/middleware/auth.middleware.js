@@ -143,7 +143,7 @@ export async function optionalAuth(req, res, next) {
             isVerified: true,
           },
         });
-        const userTokenVersion = currentUser.tokenVersion ?? 0;
+        const userTokenVersion = currentUser?.tokenVersion ?? 0;
         const payloadTokenVersion = payload.tokenVersion ?? 0;
         if (currentUser && currentUser.isActive && userTokenVersion === payloadTokenVersion) {
           req.user = currentUser;

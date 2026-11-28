@@ -1,12 +1,13 @@
 import * as adminService from '../services/admin.service.js';
+import { sanitizeQueryString } from '../utils/validation.js';
 
 export async function listUsers(req, res, next) {
   try {
     const { role, isActive, search, page, limit } = req.query;
     const result = await adminService.listUsers({
-      role,
+      role: sanitizeQueryString(role),
       isActive,
-      search,
+      search: sanitizeQueryString(search),
       page: Number(page) || 1,
       limit: Number(limit) || 20,
     });

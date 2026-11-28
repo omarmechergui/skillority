@@ -8,6 +8,7 @@ import {
 import {
   signAccessToken,
   signRefreshToken,
+  verifyAccessToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
 
@@ -95,6 +96,7 @@ export async function registerStudent(req, res, next) {
           email: user.email,
           role: user.role,
           profile: user.profile,
+          wallet: user.wallet || { balance: 0 },
         },
         accessToken,
       },
@@ -175,6 +177,7 @@ export async function registerCompany(req, res, next) {
           email: user.email,
           role: user.role,
           profile: user.profile,
+          wallet: user.wallet || { balance: 0 },
         },
         accessToken,
       },
@@ -194,7 +197,10 @@ export async function login(req, res, next) {
 
     const user = await prisma.user.findUnique({
       where: { email },
-      include: { profile: true },
+      include: {
+        profile: true,
+        wallet: { select: { balance: true } },
+      },
     });
 
     if (!user) {
@@ -260,6 +266,7 @@ export async function login(req, res, next) {
           email: user.email,
           role: user.role,
           profile: user.profile,
+          wallet: user.wallet || { balance: 0 },
         },
         accessToken,
       },
@@ -274,13 +281,39 @@ export async function login(req, res, next) {
  */
 export async function logout(req, res, next) {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+    const authHeader = req.headers?.authorization;
+    const accessToken =
+      (authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) ||
+      req.cookies?.accessToken;
+
+    let userId = null;
+
     if (refreshToken) {
       const hashed = hashCryptoToken(refreshToken);
       await prisma.refreshToken.updateMany({
         where: { tokenHash: hashed },
         data: { revoked: true },
       });
+      const verified = verifyRefreshToken(refreshToken);
+      if (verified?.valid && verified.payload?.id) {
+        userId = verified.payload.id;
+      }
+    }
+
+    if (!userId && accessToken) {
+      const verified = verifyAccessToken(accessToken);
+      if (verified?.valid && verified.payload?.id) {
+        userId = verified.payload.id;
+      }
+    }
+
+    // Immediately invalidate active access tokens by incrementing tokenVersion
+    if (userId) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { tokenVersion: { increment: 1 } },
+      }).catch(() => {});
     }
 
     res.clearCookie('accessToken');
@@ -381,7 +414,10 @@ export async function refresh(req, res, next) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.id },
-      include: { profile: true },
+      include: {
+        profile: true,
+        wallet: { select: { balance: true } },
+      },
     });
 
     if (!user || !user.isActive || user.tokenVersion !== payload.tokenVersion) {
@@ -413,6 +449,7 @@ export async function refresh(req, res, next) {
           email: user.email,
           role: user.role,
           profile: user.profile,
+          wallet: user.wallet || { balance: 0 },
         },
       },
     });

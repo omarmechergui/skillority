@@ -28,6 +28,9 @@ export async function completeLesson(req, res, next) {
     return res.status(200).json({ success: true, message: 'Lesson progress marked', data: result });
   } catch (err) {
     if (err.message === 'NOT_ENROLLED') return res.status(403).json({ success: false, error: { code: 'NOT_ENROLLED', message: err.message } });
+    if (err.message === 'LESSON_NOT_FOUND' || err.message === 'LESSON_NOT_IN_COURSE') {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Lesson not found in this course' } });
+    }
     if (err.message === 'CHAPTER_LOCKED_REQUIRES_COINS') {
       return res.status(402).json({ success: false, error: { code: 'PAYMENT_REQUIRED', message: 'Chapter requires coin unlock' } });
     }

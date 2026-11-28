@@ -7,10 +7,11 @@ import * as careerService from '../services/career.service.js';
 export async function listCareerPaths(req, res, next) {
   try {
     const { category, difficulty, search, page, limit } = req.query;
+    const cleanParam = (val) => (val === 'undefined' || val === 'null' || !val ? undefined : val);
     const result = await careerService.listCareerPaths({
-      category,
-      difficulty,
-      search,
+      category: cleanParam(category),
+      difficulty: cleanParam(difficulty),
+      search: cleanParam(search),
       page: Number(page) || 1,
       limit: Number(limit) || 20,
     });
@@ -126,19 +127,20 @@ export async function listOpportunities(req, res, next) {
     } = req.query;
 
     const currentStudentId = req.user?.role === 'STUDENT' ? req.user.id : null;
+    const cleanParam = (val) => (val === 'undefined' || val === 'null' || !val ? undefined : val);
 
     const result = await careerService.listOpportunities({
-      type,
-      category,
-      workplaceType,
-      skills,
-      location,
-      search,
-      companyId,
-      status,
-      isOpen: isOpen === undefined ? undefined : (isOpen === 'true' || isOpen === true),
-      sortBy: sortBy || 'createdAt',
-      sortOrder: sortOrder || 'desc',
+      type: cleanParam(type),
+      category: cleanParam(category),
+      workplaceType: cleanParam(workplaceType),
+      skills: cleanParam(skills),
+      location: cleanParam(location),
+      search: cleanParam(search),
+      companyId: cleanParam(companyId),
+      status: cleanParam(status),
+      isOpen: isOpen === undefined || isOpen === 'undefined' || isOpen === 'null' ? undefined : (isOpen === 'true' || isOpen === true),
+      sortBy: cleanParam(sortBy) || 'createdAt',
+      sortOrder: cleanParam(sortOrder) || 'desc',
       page: Number(page) || 1,
       limit: Number(limit) || 10,
       currentStudentId,

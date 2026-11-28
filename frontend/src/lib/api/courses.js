@@ -1,14 +1,23 @@
 import api from '../apiClient.js';
 
 export const coursesApi = {
+  // Note: Authorization header is sent automatically by apiClient when logged in
+  // so backend optionalAuth authorizes owner-instructor filters and enrolled lesson content,
+  // while unauthenticated visitors still browse public courses cleanly.
   getCourses: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/courses${query ? `?${query}` : ''}`, { requiresAuth: false });
+    return api.get(`/courses${query ? `?${query}` : ''}`);
   },
   getCourse: (id, params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/courses/${id}${query ? `?${query}` : ''}`, { requiresAuth: false });
+    return api.get(`/courses/${id}${query ? `?${query}` : ''}`);
   },
+  getInstructorDashboard: () => api.get('/courses/instructor/dashboard'),
+  getInstructorStudents: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return api.get(`/courses/instructor/students${query ? `?${query}` : ''}`);
+  },
+  getInstructorStudentDetail: (studentId) => api.get(`/courses/instructor/students/${studentId}`),
   createCourse: (data) => api.post('/courses', data),
   updateCourse: (id, data) => api.patch(`/courses/${id}`, data),
   deleteCourse: (id) => api.delete(`/courses/${id}`),

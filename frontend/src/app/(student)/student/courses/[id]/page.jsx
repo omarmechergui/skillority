@@ -58,7 +58,9 @@ export default function CourseDetailsPage() {
         const [courseRes, enrollmentsRes, walletRes] = await Promise.allSettled([
           coursesApi.getCourse(courseId),
           user ? learningApi.getMyEnrollments() : Promise.resolve({ data: [] }),
-          user ? walletApi.getBalance() : Promise.resolve({ data: { balance: 0 } }),
+          user && typeof walletApi?.getBalance === 'function'
+            ? walletApi.getBalance()
+            : (user && typeof walletApi?.getWallet === 'function' ? walletApi.getWallet() : Promise.resolve({ data: { balance: 0 } })),
         ]);
 
         if (courseRes.status === 'fulfilled' && courseRes.value?.data) {
@@ -161,7 +163,11 @@ export default function CourseDetailsPage() {
     try {
       const res = await learningApi.unlockChapter(courseId, selectedChapterToUnlock.id);
       if (res?.data) {
-        setStudentCoins(prev => Math.max(0, prev - selectedChapterToUnlock.coinsCost));
+        const newBalance = Math.max(0, (studentCoins || 0) - (selectedChapterToUnlock.coinsCost || 50));
+        setStudentCoins(newBalance);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('skillority:wallet-updated', { detail: { balance: newBalance } }));
+        }
         setEnrollment(prev => ({
           ...prev,
           unlockedChapterIds: [...(prev?.unlockedChapterIds || []), selectedChapterToUnlock.id],

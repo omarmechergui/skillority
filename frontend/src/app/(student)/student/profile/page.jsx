@@ -95,10 +95,10 @@ export default function StudentProfilePage() {
 
           {/* Profile Overview Bar */}
           <div className="px-6 sm:px-8 pb-6 pt-0 relative">
-            <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between -mt-16 sm:-mt-20 gap-4 mb-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-5">
-                {/* Avatar */}
-                <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border-4 border-white shadow-lg bg-white flex items-center justify-center">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2 mb-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                {/* Avatar with negative margin cleanly overlapping cover banner */}
+                <div className="relative -mt-14 sm:-mt-20 w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-2xl overflow-hidden border-4 border-white shadow-lg bg-white flex items-center justify-center z-10">
                   {avatar ? (
                     <Image
                       src={avatar}

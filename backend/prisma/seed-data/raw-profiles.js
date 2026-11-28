@@ -135,3 +135,63 @@ export const INSTRUCTOR_EXPERIENCES = [
   '8 years consulting for high-growth tech startups in Paris and Tunis',
   '10 years specializing in Database Performance & Scalable Systems'
 ];
+
+export const EXPERIENCE_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+
+export const LANGUAGE_PROFILES = [
+  'Arabic, French, English',
+  'Arabic, French',
+  'Arabic, English',
+  'Arabic, French, English, German',
+  'Arabic, French, English, Spanish',
+  'French, English',
+  'English, French, Italian',
+  'English, German',
+  'French, English, Dutch',
+  'Arabic, French, Italian'
+];
+
+export const STUDENT_LOCATIONS = [
+  'Tunis, Tunisia',
+  'Ariana, Tunisia',
+  'Sfax, Tunisia',
+  'Sousse, Tunisia',
+  'Monastir, Tunisia',
+  'Bizerte, Tunisia',
+  'Nabeul, Tunisia',
+  'Ben Arous, Tunisia',
+  'Gabes, Tunisia',
+  'Gafsa, Tunisia',
+  'Paris, France',
+  'Lyon, France',
+  'Munich, Germany',
+  'London, UK',
+  'Montreal, Canada'
+];
+
+export const INSTRUCTOR_LOCATIONS = [
+  'Tunis, Tunisia',
+  'Ariana, Tunisia',
+  'Sousse, Tunisia',
+  'Sfax, Tunisia',
+  'Paris, France',
+  'Berlin, Germany',
+  'Zurich, Switzerland',
+  'London, UK',
+  'Amsterdam, Netherlands',
+  'Montreal, Canada',
+  'Remote (EMEA)'
+];
+
+export const CAREER_OBJECTIVES = [
+  'Landing a PFE internship and transitioning into a full-time software engineering role',
+  'Mastering full-stack cloud-native web development and system architecture',
+  'Building production AI/ML pipelines and applied LLM applications',
+  'Becoming a backend & distributed systems specialist with strong database fundamentals',
+  'Securing enterprise web applications through practical offensive and defensive security',
+  'Designing accessible, user-centered mobile and web digital products',
+  'Advancing into DevOps, Kubernetes orchestration, and site reliability engineering',
+  'Shipping cross-platform mobile applications with offline-first synchronization',
+  'Contributing to open-source tooling and scaling engineering teams in MENA and Europe',
+  'Combining data engineering with product analytics to drive technical decisions'
+];

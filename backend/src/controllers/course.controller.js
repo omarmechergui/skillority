@@ -1,14 +1,15 @@
 import * as courseService from '../services/course.service.js';
+import { sanitizeQueryString } from '../utils/validation.js';
 
 export async function listCourses(req, res, next) {
   try {
     const { category, level, search, status, instructorId, page, limit } = req.query;
     const result = await courseService.listCourses({
-      category,
-      level,
-      search,
-      status: status || 'PUBLISHED',
-      instructorId,
+      category: sanitizeQueryString(category),
+      level: sanitizeQueryString(level),
+      search: sanitizeQueryString(search),
+      status: sanitizeQueryString(status) || 'PUBLISHED',
+      instructorId: sanitizeQueryString(instructorId),
       page: Number(page) || 1,
       limit: Number(limit) || 10,
       user: req.user || null,
@@ -158,6 +159,51 @@ export async function reviewDecision(req, res, next) {
   try {
     const course = await courseService.reviewCourseDecision(req.params.id, req.validatedBody);
     return res.status(200).json({ success: true, message: `Course status updated to ${req.validatedBody.status}`, data: course });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getInstructorDashboard(req, res, next) {
+  try {
+    const targetInstructorId =
+      req.user.role === 'ADMIN' && req.query.instructorId ? req.query.instructorId : req.user.id;
+    const summary = await courseService.getInstructorDashboardSummary(targetInstructorId);
+    return res.status(200).json({ success: true, data: summary });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listInstructorStudents(req, res, next) {
+  try {
+    const targetInstructorId =
+      req.user.role === 'ADMIN' && req.query.instructorId ? req.query.instructorId : req.user.id;
+    const { page, limit, search, courseId } = req.query;
+    const result = await courseService.getInstructorEnrolledStudents(targetInstructorId, {
+      page: Number(page) || 1,
+      limit: Number(limit) || 18,
+      search: search ? String(search).trim() : '',
+      courseId: courseId ? String(courseId).trim() : '',
+    });
+    return res.status(200).json({ success: true, data: result.students, meta: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getInstructorStudent(req, res, next) {
+  try {
+    const targetInstructorId =
+      req.user.role === 'ADMIN' && req.query.instructorId ? req.query.instructorId : req.user.id;
+    const details = await courseService.getInstructorStudentDetails(targetInstructorId, req.params.studentId);
+    if (!details) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Student enrollment not found in your authored courses' },
+      });
+    }
+    return res.status(200).json({ success: true, data: details });
   } catch (err) {
     next(err);
   }

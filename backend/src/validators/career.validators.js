@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeHttpUrl, safeOptionalHttpUrlSchema } from '../utils/validation.js';
 
 // ============================================================================
 // MODULE 3A: CAREER PATHS & GOALS VALIDATORS
@@ -26,7 +27,7 @@ export const createCareerPathSchema = z.object({
   optionalSkills: z.array(skillItemSchema).optional().default([]),
   learningResources: z.array(z.object({
     title: z.string().min(1),
-    url: z.string().url().or(z.string()),
+    url: z.string().trim().refine((val) => val === '' || isSafeHttpUrl(val), { message: 'Resource URL must be http:// or https://' }),
     type: z.string().optional(),
     isFree: z.boolean().default(true),
   })).optional().default([]),
@@ -82,10 +83,10 @@ export const updateOpportunitySchema = createOpportunitySchema.partial();
 
 export const applyOpportunitySchema = z.object({
   coverLetter: z.string().max(3000).optional(),
-  resumeUrl: z.string().max(500).optional(),
-  portfolioUrl: z.string().max(500).optional(),
-  githubUrl: z.string().max(500).optional(),
-  linkedinUrl: z.string().max(500).optional(),
+  resumeUrl: safeOptionalHttpUrlSchema('Resume URL'),
+  portfolioUrl: safeOptionalHttpUrlSchema('Portfolio URL'),
+  githubUrl: safeOptionalHttpUrlSchema('GitHub URL'),
+  linkedinUrl: safeOptionalHttpUrlSchema('LinkedIn URL'),
   candidateSkills: z.array(z.string()).optional(),
   answers: z.record(z.any()).optional(),
   notes: z.string().max(1000).optional(),
@@ -124,7 +125,7 @@ export const scheduleInterviewSchema = z.object({
   scheduledAt: z.string().min(1, 'Interview date & time is required'),
   timezone: z.string().default('UTC'),
   interviewType: z.enum(['SCREENING', 'TECHNICAL', 'BEHAVIORAL', 'FINAL']).default('TECHNICAL'),
-  meetingLink: z.string().max(500).optional(),
+  meetingLink: safeOptionalHttpUrlSchema('Meeting link'),
   location: z.string().max(200).optional(),
   instructions: z.string().max(2000).optional(),
 });
@@ -133,7 +134,7 @@ export const updateInterviewSchema = z.object({
   scheduledAt: z.string().optional(),
   timezone: z.string().optional(),
   interviewType: z.enum(['SCREENING', 'TECHNICAL', 'BEHAVIORAL', 'FINAL']).optional(),
-  meetingLink: z.string().max(500).optional(),
+  meetingLink: safeOptionalHttpUrlSchema('Meeting link'),
   location: z.string().max(200).optional(),
   instructions: z.string().max(2000).optional(),
   status: z.enum(['SCHEDULED', 'COMPLETED', 'CANCELLED', 'RESCHEDULED']).optional(),

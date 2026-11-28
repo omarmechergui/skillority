@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { instructorNav } from '@/components/layout/navigationConfig';
@@ -9,53 +9,76 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { coursesApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { BookOpen, Plus, Users, Star, Eye, Edit, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
+import { BookOpen, Plus, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+
+const STATUS_FILTERS = ['ALL', 'PUBLISHED', 'PENDING_REVIEW', 'DRAFT', 'APPROVED', 'REJECTED'];
+
+function statusBadgeVariant(status) {
+  if (status === 'PUBLISHED') return 'success';
+  if (status === 'APPROVED') return 'primary';
+  if (status === 'PENDING_REVIEW') return 'warning';
+  if (status === 'REJECTED') return 'danger';
+  return 'outline';
+}
 
 export default function InstructorCoursesPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [courses, setCourses] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    async function loadInstructorCourses() {
-      setLoading(true);
-      setError(null);
-      try {
-        const params = { status: 'ALL' };
-        if (user?.id) params.instructorId = user.id;
-        const res = await coursesApi.getCourses(params);
-        const rawList = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.courses)
-          ? res.data.courses
-          : [];
-
-        if (rawList.length > 0) {
-          const liveList = rawList.map((c) => ({
-            id: c.id,
-            title: c.title,
-            description: c.description || 'No description provided.',
-            category: c.category || 'Web Development',
-            level: c.level || 'Intermediate',
-            status: c.status || 'DRAFT',
-            totalChapters: c.chapters?.length || c._count?.chapters || 0,
-            totalLessons: c._count?.lessons || 0,
-            completionRate: '0%',
-            enrolledStudents: c._count?.enrollments || 0,
-          }));
-          setCourses(liveList);
-        } else {
-          setCourses([]);
-        }
-      } catch (err) {
-        // Safe fallback
-      } finally {
-        setLoading(false);
-      }
+  const loadInstructorCourses = useCallback(async () => {
+    if (authLoading) return;
+    if (!user?.id) {
+      setLoading(false);
+      return;
     }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await coursesApi.getCourses({
+        instructorId: user.id,
+        status: statusFilter,
+        limit: 50,
+      });
+      if (res.error) {
+        setError(res.error.message || 'Failed to load authored courses');
+        setCourses([]);
+        return;
+      }
+
+      const rawList = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.courses)
+        ? res.data.courses
+        : [];
+
+      setCourses(
+        rawList.map((c) => ({
+          id: c.id,
+          title: c.title,
+          description: c.description || 'No description provided.',
+          category: c.category || 'Web Development',
+          level: c.level || 'Intermediate',
+          status: c.status || 'DRAFT',
+          reviewNote: c.reviewNote || null,
+          totalChapters: c.chapters?.length || c._count?.chapters || 0,
+          totalLessons: c._count?.lessons || 0,
+          enrolledStudents: c._count?.enrollments || 0,
+        }))
+      );
+    } catch (err) {
+      setError(err?.message || 'Unexpected error while loading courses');
+      setCourses([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [authLoading, user, statusFilter]);
+
+  useEffect(() => {
     loadInstructorCourses();
-  }, [user]);
+  }, [loadInstructorCourses]);
 
   return (
     <DashboardShell roleTitle="Instructor Portal" navItems={instructorNav}>
@@ -78,10 +101,49 @@ export default function InstructorCoursesPage() {
           </Link>
         </div>
 
-        {courses.length === 0 && !loading && (
+        {/* Status Tabs */}
+        <div className="flex flex-wrap gap-2 text-xs">
+          {STATUS_FILTERS.map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-lg font-medium border transition-colors ${
+                statusFilter === st
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-600 border-border hover:bg-slate-50'
+              }`}
+            >
+              {st.replace('_', ' ')}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <Card className="p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadInstructorCourses} className="text-xs border-rose-300 bg-white">
+              <RefreshCw className="w-3.5 h-3.5 mr-1" /> Retry
+            </Button>
+          </Card>
+        )}
+
+        {loading && (
+          <Card className="p-10 flex flex-col items-center justify-center gap-2 text-slate-500 text-xs">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <span>Loading your courses...</span>
+          </Card>
+        )}
+
+        {!loading && !error && courses.length === 0 && (
           <Card className="p-8 text-center space-y-3">
             <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-900">No courses created yet</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              {statusFilter === 'ALL' ? 'No courses created yet' : `No courses with status ${statusFilter}`}
+            </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               Get started by clicking &quot;Create New Course&quot; to author chapters and lessons.
             </p>
@@ -95,9 +157,9 @@ export default function InstructorCoursesPage() {
           {courses.map((course) => (
             <Card key={course.id} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-sm transition-shadow">
               <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <Badge variant="primary" className="text-[10px]">{course.level}</Badge>
-                  <Badge variant={course.status === 'PUBLISHED' ? 'success' : 'warning'} className="text-[10px]">
+                  <Badge variant={statusBadgeVariant(course.status)} className="text-[10px]">
                     {course.status}
                   </Badge>
                   <span className="text-xs text-slate-400">•</span>
@@ -106,13 +168,16 @@ export default function InstructorCoursesPage() {
 
                 <h3 className="text-lg font-bold text-slate-900">{course.title}</h3>
                 <p className="text-xs text-slate-500 line-clamp-2">{course.description}</p>
+                {course.reviewNote && course.status !== 'PUBLISHED' && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md inline-block">
+                    Note: {course.reviewNote}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-4 text-xs text-slate-600 pt-1">
                   <span>{course.totalChapters} Chapters</span>
                   <span>•</span>
                   <span>{course.totalLessons} Lessons</span>
-                  <span>•</span>
-                  <span className="text-emerald-600 font-semibold">{course.completionRate} Completion Rate</span>
                 </div>
               </div>
 
@@ -142,4 +207,3 @@ export default function InstructorCoursesPage() {
     </DashboardShell>
   );
 }
-
