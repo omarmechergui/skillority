@@ -144,7 +144,7 @@ export function validateProfileUpdate(req, res, next) {
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Invalid request payload',
-        details: result.error.errors.map((e) => {
+        details: result.error.issues.map((e) => {
           if (e.code === 'unrecognized_keys') {
             return {
               field: e.keys[0] || 'unknown',

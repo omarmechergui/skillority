@@ -88,7 +88,7 @@ export const applyOpportunitySchema = z.object({
   githubUrl: safeOptionalHttpUrlSchema('GitHub URL'),
   linkedinUrl: safeOptionalHttpUrlSchema('LinkedIn URL'),
   candidateSkills: z.array(z.string()).optional(),
-  answers: z.record(z.any()).optional(),
+  answers: z.record(z.string(), z.any()).optional(),
   notes: z.string().max(1000).optional(),
 });
 

@@ -1,57 +1,94 @@
-# Dependencies
+# ==============================================================================
+# Dependencies & Package Manager
+# ==============================================================================
 node_modules/
 .pnpm-store/
+.pnpm-debug.log*
 
-# Next.js build output
+# ==============================================================================
+# Next.js & Frontend Builds
+# ==============================================================================
 .next/
 out/
 frontend/.next/
 frontend/out/
+frontend/.vercel/
+*.tsbuildinfo
 
-# Production builds
+# ==============================================================================
+# Backend, Runtime & Build Outputs
+# ==============================================================================
 dist/
 build/
+.turbo/
+.eslintcache
+*.pid
+*.seed
+*.pid.lock
 
-# Environment variables and secrets
-.env
-.env.*
-!.env.example
-
-# Debug logs
+# ==============================================================================
+# Logs
+# ==============================================================================
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Prisma local databases
+# ==============================================================================
+# Environment Variables, Secrets & Private Keys
+# ==============================================================================
+.env
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Development credentials
+test-credentials.dev.json
+backend/prisma/test-credentials.dev.json
+
+# ==============================================================================
+# Database & Local Dumps
+# ==============================================================================
 backend/prisma/*.db
 backend/prisma/*.db-journal
+*.dump
+*.archive
+dump/
 
-# Test artifacts and Playwright reports
+# ==============================================================================
+# Testing, Coverage & Playwright Artifacts
+# ==============================================================================
 coverage/
 test-results/
 playwright-report/
 playwright/.cache/
 docs/playwright-report/
 
-# OS files
-.DS_Store
-Thumbs.db
-
-# IDE and editor settings
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Local database diagnostic scripts
+# ==============================================================================
+# Local Diagnostic Scripts
+# ==============================================================================
 /diagnose-db.js
 /test-atlas-tcp.js
 /test-prisma-live.js
 /test-real-crud.js
 
-# Development credentials
-test-credentials.dev.json
-backend/prisma/test-credentials.dev.json
-
+# ==============================================================================
+# Operating System & IDE
+# ==============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
