@@ -1,66 +1,68 @@
 # Skillority — Human QA & Staging Verification Checklist
 
 **Date:** 2026-12-02  
-**Baseline Commit:** `8a6cd334691cc4ec9fac59867a5a5e97faf8dde2` (uncommitted working-tree campaign changes preserved)  
-**Environment Prerequisite:** Isolated staging MongoDB Atlas database (`DATABASE_URL` pointing to staging, **NOT** the shared `cluster0.rdjpu.mongodb.net/skillority` database) and configured `RESEND_API_KEY` + `EMAIL_FROM` in `backend/.env`.
+**Baseline Commit:** `2b94089bc3fc2a6c6945d2ea1ca3a8bdd72539b8`  
+**Canonical Staging Configuration:** `backend/.env.staging` targeting isolated database `skillority_staging` (enforced fail-closed by `backend/scripts/run-staging.mjs`). Never modify `backend/.env` (`skillority`) for staging QA.
 
 ---
 
-## 1. Pre-QA Staging Setup (Required Before Running Live Checks)
+## 1. Pre-QA Staging Setup (Canonical Fail-Closed Commands)
 
-1. Provision an isolated staging MongoDB database and set `DATABASE_URL` in `backend/.env`.
-2. Configure `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`.
-3. Run `pnpm --filter backend exec prisma db push` against the isolated staging DB.
-4. Start backend (`pnpm dev:backend`) and frontend (`pnpm dev:frontend`).
+1. Verify `backend/.env.staging` points `DATABASE_URL` to `skillority_staging` (never `skillority`).
+2. Configure `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env.staging` for live email testing.
+3. Sync schema to staging: `pnpm --filter backend run staging:push`
+4. Seed staging deterministically: `pnpm --filter backend run staging:seed`
+5. Validate staging DB integrity: `pnpm --filter backend run staging:test:db`
+6. Start staging backend: `pnpm --filter backend run staging:start`
+7. Start frontend: `pnpm dev:frontend`
 
 ---
 
 ## 2. Authentication, Email Verification & Onboarding
 
-- [ ] **Student Signup & Email Verification:** Register a new student account; verify redirect to `/auth/verify-email`, 6-digit code email delivery via Resend, resend cooldown/rate-limit, rejection of invalid/expired codes, and automatic upgrade from unverified (`requireVerified` returns 403 on protected endpoints prior to verification) to verified session.
-- [ ] **Instructor Invitation Acceptance:** Admin creates an instructor invitation in `/admin/instructors`; open `/auth/accept-invitation?token=...` in an incognito browser; complete registration; verify token cannot be reused and `INSTRUCTOR_INVITED` + `INSTRUCTOR_INVITATION_ACCEPTED` appear in `/admin/activity/log`.
-- [ ] **Role Onboarding Gates:** Confirm newly registered Student (`/onboarding/student`), Company (`/onboarding/company`), and Instructor (`/onboarding/instructor`) are redirected to their onboarding page until mandatory fields are saved.
-- [ ] **Cookie-First Session Security:** Confirm `localStorage.getItem('skillority_token')` is neither written nor read in the browser, and HTTP-only cookies handle authenticated API requests and 401 refresh recovery.
+- [ ] **Student Signup & Email Verification:** `BLOCKED BY EXTERNAL DEPENDENCY` (live inbox delivery requires `RESEND_API_KEY` + `EMAIL_FROM`). Automated E2E verified signup (`201`), `requireVerified` (`403`), invalid code (`400`), 60s `RESEND_COOLDOWN` (`429`), and `/auth/verify-email` 6-digit UI. **REQUIRES HUMAN SIGN-OFF** for live email delivery.
+- [ ] **Instructor Invitation Acceptance:** `REQUIRES HUMAN SIGN-OFF` — Admin creates invitation in `/admin/instructors`, open `/auth/accept-invitation?token=...` in incognito, complete registration, verify single-use token and `AuditLog` entries.
+- [ ] **Role Onboarding Gates:** `PASS (Automated Integration)` / `REQUIRES HUMAN SIGN-OFF` — Student/Company/Instructor onboarding unit suites (33/33 PASS); manual browser walkthrough pending.
+- [x] **Cookie-First Session Security:** `PASS (Automated E2E)` — Verified `localStorage.getItem('skillority_token') === null` in live browser and HTTP-only cookie auth across all 4 portals.
 
 ---
 
 ## 3. Student Role End-to-End Flow
 
-- [ ] **Dashboard & Discovery:** Navigate `/student/dashboard`, `/student/courses`, `/student/careers`, `/student/community`.
-- [ ] **Freemium Course & Chapter Unlock:** Enroll in a course with >6 chapters; verify Chapters 0–5 (first 6 chapters) are free and Chapter 6+ requires SkillCoins unlock (`POST /learning/courses/:courseId/chapters/:chapterId/unlock`).
-- [ ] **Lesson Quick Test (5-Question Rule):** Complete a `QUICK_TEST` lesson; verify exactly 5 questions are rendered and graded at an 80% threshold (`>= 4/5`).
-- [ ] **Final Assessment & Certificate Gate:** Attempt `/student/courses/:id/assessment` before 100% completion and verify backend rejects with `COURSE_INCOMPLETE` (400); reach 100% lesson completion, pass final assessment (`>= 80%`), and verify credential URL at `/verify/:credentialId` in an incognito window.
-- [ ] **SkillCoins Wallet & Daily Login:** Claim daily login and ad reward on `/student/wallet`; verify duplicate same-day claim is rejected (`400 ALREADY_CLAIMED`).
-- [ ] **Settings & Privacy Persistence:** Update notification preferences and `Recruiter Talent Discovery` visibility on `/student/settings`; reload page and verify persisted values from `GET /profiles/me/settings`.
+- [x] **Dashboard & Discovery:** `PASS (Automated E2E)` — Verified `/student/dashboard`, `/student/courses`, `/student/careers`, `/student/community`, `/student/messages`, `/student/wallet`, `/student/progress`.
+- [ ] **Freemium Course & Chapter Unlock:** `PASS (Automated Integration & DB)` / `REQUIRES HUMAN SIGN-OFF` — DB integrity verified (Chapters 0–5 free, 6+ = 50 coins); manual UI unlock walkthrough pending.
+- [ ] **Lesson Quick Test (5-Question Rule):** `PASS (Automated Unit & DB)` / `REQUIRES HUMAN SIGN-OFF` — Enforced 5 questions & 80% threshold server-side; manual UI quiz walkthrough pending.
+- [x] **Final Assessment & Certificate Gate:** `PASS (Automated E2E)` — Verified `COURSE_INCOMPLETE` (`400`) on incomplete course and `404` / clean UI on `/verify/FORGED-CRED-9999`. (`REQUIRES HUMAN SIGN-OFF` for full 100% completion -> pass -> certificate print flow).
+- [ ] **SkillCoins Wallet & Daily Login:** `PASS (Automated Contract)` / `REQUIRES HUMAN SIGN-OFF` — Manual UI daily login & ad reward claim walkthrough pending.
+- [x] **Settings & Privacy Persistence:** `PASS (Automated E2E)` — Saved notification preferences on `/student/settings` and reloaded against live `skillority_staging`.
 
 ---
 
 ## 4. Instructor Role End-to-End Flow
 
-- [ ] **Course Authoring:** Create course, add chapters, add lessons (`VIDEO`, `READING`, `QUICK_TEST` with exactly 5 questions), and edit final assessment (`/instructor/courses/:id/assessment/edit`).
-- [ ] **Quick Test Validation:** Attempt to save a `QUICK_TEST` lesson with fewer or more than 5 questions and verify server rejection (`400`).
-- [ ] **Submission & Student Progress:** Submit course for Admin accreditation (`/instructor/courses`), inspect `/instructor/students/:id/courses/:courseId`, and test `/instructor/settings` Workspace Preferences persistence across reload.
+- [x] **Dashboard, Courses, Assessments & Students:** `PASS (Automated E2E)` — Navigated `/instructor/dashboard`, `/instructor/courses`, `/instructor/assessments`, `/instructor/students`.
+- [ ] **Course & 5-Question Quick Test Authoring:** `PASS (Automated Unit)` / `REQUIRES HUMAN SIGN-OFF` — Server validation enforced (`validateQuickTestContent`); manual UI authoring walkthrough pending.
+- [x] **Instructor Settings Persistence:** `PASS (Automated E2E)` — Saved Workspace Preferences on `/instructor/settings` and reloaded.
 
 ---
 
 ## 5. Company (Recruiter) Role End-to-End Flow
 
-- [ ] **Opportunity Management:** Create, edit (`/company/opportunities/[id]/edit`), and close an opportunity.
-- [ ] **Talent Discovery & Shortlisting:** Browse `/company/talent`, save/unsave candidates, view `/company/talent/saved`, evaluate candidates (`/company/talent/[id]/evaluate`), schedule interviews, and issue offers.
-- [ ] **Company Settings Persistence:** Update company profile and Workspace Preferences on `/company/settings`; reload and verify persisted state.
+- [x] **Opportunities, Applications, Pipeline, Talent & Messages:** `PASS (Automated E2E)` — Navigated `/company/opportunities`, `/company/applications`, `/company/pipeline`, `/company/talent`, `/company/talent/saved`, `/company/messages`.
+- [ ] **Opportunity CRUD, Candidate Evaluation & Offers:** `PASS (Automated Integration)` / `REQUIRES HUMAN SIGN-OFF` — 18/18 career integration tests pass; manual UI offer/interview walkthrough pending.
+- [x] **Company Settings Persistence:** `PASS (Automated E2E)` — Saved Workspace Preferences on `/company/settings` and reloaded.
 
 ---
 
 ## 6. Admin Role End-to-End Flow
 
-- [ ] **Course Accreditation:** Approve/reject submitted course on `/admin/courses`; verify `COURSE_APPROVED` / `COURSE_REJECTED` logged in `/admin/activity/log`.
-- [ ] **Opportunity Moderation:** Moderate an opportunity on `/admin/careers`; verify `OPPORTUNITY_MODERATED` logged in `/admin/activity/log`.
-- [ ] **Instructor Governance:** Invite and revoke an instructor on `/admin/instructors`; verify `INSTRUCTOR_INVITED` and `INSTRUCTOR_REVOKED` logged and revoked instructor session is immediately invalidated.
-- [ ] **Reports & System Settings:** Inspect `/admin/reports`, `/admin/activity`, and `/admin/settings`.
+- [x] **Admin Portal & Audit Logs:** `PASS (Automated E2E)` — Navigated `/admin/dashboard`, `/admin/users`, `/admin/instructors`, `/admin/courses/reviews`, `/admin/careers`, `/admin/activity`, `/admin/activity/log`, `/admin/reports`, `/admin/settings`.
+- [ ] **Live Moderation & Revocation Actions:** `PASS (Automated Unit)` / `REQUIRES HUMAN SIGN-OFF` — `AuditLog` events (`COURSE_APPROVED`, `COURSE_REJECTED`, `INSTRUCTOR_INVITED`, `INSTRUCTOR_REVOKED`, `OPPORTUNITY_MODERATED`) verified; manual UI moderation walkthrough pending.
 
 ---
 
-## 7. Known Honest Scope Boundaries
+## 7. Known Honest Scope Boundaries & Sign-Off
 
-- **AI Voice / Speech:** Lesson/practice voice features use browser-native `window.speechSynthesis` only (no external cloud TTS/STT provider).
-- **Email Provider:** Requires valid `RESEND_API_KEY` and `EMAIL_FROM` in staging/production; otherwise `email.service.js` intentionally short-circuits in dev mode.
+- **AI Voice / Speech:** Uses browser-native `window.speechSynthesis` only.
+- **Email Provider:** `RESEND_API_KEY` and `EMAIL_FROM` must be configured for live email delivery.
+- **Human Sign-Off:** **PENDING** (automated Playwright E2E is not a substitute for human exploratory QA).

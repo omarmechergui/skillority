@@ -12,6 +12,10 @@
     "prisma:studio": "prisma studio",
     "seed": "node --env-file=.env prisma/seed.js",
     "test:db": "node --env-file=.env prisma/validate-database.js",
+    "staging:push": "node scripts/run-staging.mjs npx prisma db push --skip-generate",
+    "staging:seed": "node scripts/run-staging.mjs node prisma/seed.js",
+    "staging:test:db": "node scripts/run-staging.mjs node prisma/validate-database.js",
+    "staging:start": "node scripts/run-staging.mjs node src/server.js",
     "lint": "eslint src/"
   },
   "prisma": {

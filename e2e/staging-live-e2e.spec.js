@@ -39,6 +39,22 @@ test.describe('Skillority Live Staging E2E & Security Verification', () => {
       data: { email: uniqueEmail, code: '000000' },
     });
     expect(verifyRes.status()).toBe(400);
+
+    // Immediate resend must be blocked by 60s RESEND_COOLDOWN (429)
+    const resendRes = await request.post('http://localhost:5000/api/auth/resend-verification', {
+      data: { email: uniqueEmail },
+    });
+    expect(resendRes.status()).toBe(429);
+  });
+
+  test('1b. Email Verification UI renders 6-digit inputs, resend button, and invalid code error', async ({ page }) => {
+    await page.goto('/auth/verify-email?email=verify.ui@skillority.app');
+    for (let i = 0; i < 6; i++) {
+      await expect(page.locator(`#digit-${i}`)).toBeVisible({ timeout: 15000 });
+      await page.locator(`#digit-${i}`).fill('0');
+    }
+    await page.getByRole('button', { name: /Verify Email/i }).click();
+    await expect(page.getByText(/invalid, used, or expired/i)).toBeVisible({ timeout: 10000 });
   });
 
   test('2. Student Portal Live Journey, Settings Persistence, Security Negatives & Mobile Layout', async ({ page }) => {

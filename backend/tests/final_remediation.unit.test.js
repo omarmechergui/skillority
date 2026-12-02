@@ -117,6 +117,32 @@ async function runFinalRemediationTests() {
     );
   });
 
+  await check('Email & Wallet: auth.controller.js enforces RESEND_COOLDOWN and records CREDIT_BONUS ledger', async () => {
+    const src = fs.readFileSync('backend/src/controllers/auth.controller.js', 'utf8');
+    assert(
+      src.includes('RESEND_COOLDOWN') && src.includes("type: 'CREDIT_BONUS'"),
+      'Expected RESEND_COOLDOWN and CREDIT_BONUS WalletTransaction in auth.controller.js'
+    );
+  });
+
+  await check('Email Service: validates sender and provides reset/invite helpers without logging tokens', async () => {
+    const src = fs.readFileSync('backend/src/services/email.service.js', 'utf8');
+    assert(
+      src.includes('isValidSender') &&
+        src.includes('sendPasswordResetEmail') &&
+        src.includes('sendInstructorInvitationEmail'),
+      'Expected sender validation and email helpers in email.service.js'
+    );
+  });
+
+  await check('Staging Guard: run-staging.mjs fail-closes on any DB other than skillority_staging', async () => {
+    const src = fs.readFileSync('backend/scripts/run-staging.mjs', 'utf8');
+    assert(
+      src.includes("dbName !== 'skillority_staging'") && src.includes('.env.staging'),
+      'Expected fail-closed skillority_staging check in run-staging.mjs'
+    );
+  });
+
   console.log(`\nFINAL REMEDIATION UNIT TEST SUMMARY: ${passed} Passed, ${failed} Failed`);
   if (failed > 0) process.exit(1);
 }

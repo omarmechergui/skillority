@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Input } from '@/components/ui/Input';
@@ -21,9 +21,16 @@ function VerifyEmailContent() {
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const handleDigitChange = (index, value) => {
     const clean = value.replace(/\D/g, '').slice(-1);
@@ -34,6 +41,23 @@ function VerifyEmailContent() {
     if (clean && index < 5) {
       const nextInput = document.getElementById(`digit-${index + 1}`);
       if (nextInput) nextInput.focus();
+    }
+  };
+
+  const handleDigitKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !code[index] && index > 0) {
+      const prevInput = document.getElementById(`digit-${index - 1}`);
+      if (prevInput) prevInput.focus();
+    }
+  };
+
+  const handleDigitPaste = (e) => {
+    const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    if (pasted.length === 6) {
+      e.preventDefault();
+      setCode(pasted.split(''));
+      const lastInput = document.getElementById('digit-5');
+      if (lastInput) lastInput.focus();
     }
   };
 
@@ -97,6 +121,7 @@ function VerifyEmailContent() {
       if (res.error) {
         throw new Error(res.error.message || 'Could not resend verification code');
       }
+      setCooldown(60);
       setInfoMessage('A new 6-digit verification code has been dispatched.');
     } catch (err) {
       setError(err.message || 'Failed to resend verification code.');
@@ -143,7 +168,7 @@ function VerifyEmailContent() {
             />
           )}
 
-          <div className="flex justify-center gap-2">
+          <div className="flex justify-center gap-2" onPaste={handleDigitPaste}>
             {code.map((digit, idx) => (
               <input
                 key={idx}
@@ -154,6 +179,7 @@ function VerifyEmailContent() {
                 aria-label={`Verification digit ${idx + 1}`}
                 value={digit}
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
+                onKeyDown={(e) => handleDigitKeyDown(idx, e)}
                 className="w-11 h-12 text-center text-lg font-bold bg-surface border border-border rounded-md focus:ring-2 focus:ring-primary focus:outline-none"
               />
             ))}
@@ -167,10 +193,14 @@ function VerifyEmailContent() {
             <button
               type="button"
               onClick={handleResend}
-              disabled={resending}
+              disabled={resending || cooldown > 0}
               className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
             >
-              {resending ? 'Sending code...' : "Didn't receive the code? Resend"}
+              {resending
+                ? 'Sending code...'
+                : cooldown > 0
+                  ? `Resend code in ${cooldown}s`
+                  : "Didn't receive the code? Resend"}
             </button>
           </div>
         </form>

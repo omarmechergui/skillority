@@ -12,7 +12,7 @@ import {
   verifyAccessToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
-import { sendVerificationEmail } from '../services/email.service.js';
+import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email.service.js';
 
 async function createAndDispatchVerification(userId, email) {
   const code = crypto.randomInt(100000, 1000000).toString();
@@ -32,7 +32,7 @@ async function createAndDispatchVerification(userId, email) {
     },
   });
 
-  await sendVerificationEmail({ email, code });
+  return sendVerificationEmail({ email, code });
 }
 
 // Cookie configuration for tokens
@@ -79,6 +79,13 @@ export async function registerStudent(req, res, next) {
         wallet: {
           create: {
             balance: 100, // Initial complimentary credits
+            transactions: {
+              create: {
+                amount: 100,
+                type: 'CREDIT_BONUS',
+                description: 'Welcome bonus credits',
+              },
+            },
           },
         },
       },
@@ -523,10 +530,9 @@ export async function forgotPassword(req, res, next) {
         },
       });
 
-      // In production, send email with reset link. In dev, log token:
-      if (process.env.NODE_ENV !== 'production') {
-        console.log(`[DEV SECURITY NOTICE] Password reset token for ${email}: ${rawToken}`);
-      }
+      const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+      const resetUrl = `${clientOrigin}/auth/reset-password?token=${encodeURIComponent(rawToken)}`;
+      await sendPasswordResetEmail({ email, resetUrl });
     }
 
     // Always return 200 to prevent user enumeration
@@ -661,6 +667,20 @@ export async function resendVerification(req, res, next) {
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user && !user.isVerified) {
+      const latestToken = await prisma.emailVerificationToken.findFirst({
+        where: { email },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      });
+      if (latestToken && Date.now() - new Date(latestToken.createdAt).getTime() < 60 * 1000) {
+        return res.status(429).json({
+          success: false,
+          error: {
+            code: 'RESEND_COOLDOWN',
+            message: 'Please wait 60 seconds before requesting another verification code.',
+          },
+        });
+      }
       await createAndDispatchVerification(user.id, email);
     }
 
