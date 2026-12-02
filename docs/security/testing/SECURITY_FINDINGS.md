@@ -113,3 +113,39 @@ All findings below were identified through source code review and/or runtime tes
 - **Confidence / Status:** Accepted Risk — Explicitly Documented
 - **Affected Component:** [auth.js](file:///c:/Users/USER/Desktop/skillority/frontend/src/lib/auth.js), [apiClient.js](file:///c:/Users/USER/Desktop/skillority/frontend/src/lib/apiClient.js)
 - **Rationale:** Backend sets `httpOnly` `accessToken`/`refreshToken` cookies, while frontend also stores `skillority_token` in `localStorage` for `Authorization: Bearer` headers. Mitigated by React JSX auto-escaping, backend `safeHttpUrl` validation (FIND-02), and frontend CSP (FIND-05). Migrating entirely to cookie-only auth is recommended as a future architectural hardening step.
+
+---
+
+## FIND-010 — Unsanitized Query Operators & Array Parameter Pollution in Career Endpoints (`ID-8`, `ID-153`)
+
+- **Severity:** Medium
+- **Confidence / Status:** Fixed and Verified (Runtime Confirmed pre-fix, Verified post-fix via `FIND-010a`/`FIND-010b`)
+- **CWE / OWASP:** CWE-20 (Improper Input Validation), CWE-943 (Improper Neutralization of Special Elements in Data Query Logic) / OWASP A03:2021 Injection
+- **Affected Component:** [career.controller.js](file:///c:/Users/USER/Desktop/skillority/backend/src/controllers/career.controller.js#L1-L20)
+- **Affected Endpoints:** `GET /api/careers/paths`, `GET /api/careers/opportunities`, `GET /api/careers/applications`
+- **Root Cause:** `listCareerPaths` and `listOpportunities` used a local `cleanParam` helper that allowed objects (`?category[$ne]=nonexistent`) and arrays (`?category=Tech&category=Design`) through to Prisma `where` filters, triggering `PrismaClientValidationError` (`HTTP 500`). `getCompanyApplications` also passed raw `req.query` strings.
+- **Safe PoC:** `GET /api/careers/paths?category[$ne]=nonexistent` and `GET /api/careers/paths?category=Tech&category=Design` returned `HTTP 500` pre-fix.
+- **Remediation Implemented:** Replaced local `cleanParam` definitions with a shared module-level helper backed by `sanitizeQueryString()` from [validation.js](file:///c:/Users/USER/Desktop/skillority/backend/src/utils/validation.js) across `listCareerPaths`, `listOpportunities`, and `getCompanyApplications`.
+- **Regression Test:** `FIND-010a` and `FIND-010b` in [security-audit-regression.test.js](file:///c:/Users/USER/Desktop/skillority/backend/tests/security-audit-regression.test.js) (both return `HTTP 200`, `success: true`).
+
+---
+
+## FIND-011 — Frontend CSP `script-src` Included `'unsafe-eval'` in Production (`ID-56`)
+
+- **Severity:** Low / Informational
+- **Confidence / Status:** Partially Remediated (Production `'unsafe-eval'` removed; `'unsafe-inline'` retained for Next.js App Router compatibility)
+- **CWE / OWASP:** CWE-693 (Protection Mechanism Failure) / OWASP A05:2021 Security Misconfiguration
+- **Affected Component:** [next.config.js](file:///c:/Users/USER/Desktop/skillority/frontend/next.config.js#L32-L36)
+- **Root Cause:** `script-src` unconditionally included `'unsafe-eval'` alongside `'unsafe-inline'`, even though `'unsafe-eval'` is only needed by Next.js development fast-refresh.
+- **Remediation Implemented:** Updated `script-src` in `frontend/next.config.js` to omit `'unsafe-eval'` when `process.env.NODE_ENV === 'production'`. Removing `'unsafe-inline'` requires nonce-based Next.js middleware CSP and is tracked as a future hardening enhancement.
+
+---
+
+## FIND-012 — `trust proxy: 1` Rate-Limit Bypass via Spoofed `X-Forwarded-For` When Directly Exposed (`ID-154`)
+
+- **Severity:** Low (Configuration-Dependent)
+- **Confidence / Status:** Configuration-Dependent Risk (Documented)
+- **CWE / OWASP:** CWE-770 / CWE-290 (Authentication Bypass by Spoofing)
+- **Affected Component:** [app.js](file:///c:/Users/USER/Desktop/skillority/backend/src/app.js#L22)
+- **Evidence:** Probing `POST /api/auth/login` directly on `http://127.0.0.1:5000` with `X-Forwarded-For: 198.51.100.10` and `198.51.100.11` yielded `RateLimit-Remaining: 19` on both requests (`evidence/C7-infrastructure-crypto/C7_EVIDENCE.md`).
+- **Rationale & Recommendation:** `app.set('trust proxy', 1)` is required when deployed behind a single trusted reverse proxy (Nginx/Cloudflare) that overwrites `X-Forwarded-For`, but allows rate-limit bucket spoofing if Express port `5000` is directly exposed to untrusted clients. Ensure production firewalling blocks direct access to Express outside the reverse proxy.

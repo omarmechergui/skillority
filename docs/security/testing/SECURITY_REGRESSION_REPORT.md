@@ -1,13 +1,14 @@
-# SKILLORITY — Security Regression & Verification Report
+# SKILLORITY — Security Regression & Verification Report (Stage C Final)
 
-All post-remediation checks were executed against the updated codebase and running local servers (`http://127.0.0.1:5000` and `http://127.0.0.1:3000`):
+All post-remediation checks were executed after the final edits (`career.controller.js`, `next.config.js`, `security-audit-regression.test.js`):
 
-| Check | Command | Result |
-|---|---|---|
-| Security Audit Regression Suite | `node backend/tests/security-audit-regression.test.js` | **13 Passed, 0 Failed** (`AUDIT_EXIT=0`) |
-| RBAC Regression Suite | `node backend/tests/rbac.regression.test.js` | **21 Passed, 0 Failed** (`RBAC_EXIT=0`) |
-| Phase 5 Security Suite | `node backend/tests/security-remediation-phase5.test.js` | **6 Passed, 0 Failed** (`SEC5_EXIT=0`) |
-| Linting (Frontend + Backend) | `pnpm lint` | **0 Errors**, 11 pre-existing warnings (`LINT_EXIT=0`) |
-| Frontend Production Build | `pnpm build:frontend` | **Compiled & generated 58/58 pages** (`exit=0`) |
-| Database Integrity Validation | `pnpm --filter backend test:db` | **0 Failures** (verified baseline integrity) |
-| Frontend Security Headers | `curl.exe -s -D - -o /dev/null http://127.0.0.1:3000/` | `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `CSP` active, `X-Powered-By` removed |
+| Check | Command | Exit | Result |
+|---|---|---:|---|
+| Security Audit Regression Suite | `node backend/tests/security-audit-regression.test.js` | 0 | **15 Passed, 0 Failed** (includes `FIND-010a`, `FIND-010b`) |
+| RBAC Regression Suite | `node backend/tests/rbac.regression.test.js` | 0 | **21 Passed, 0 Failed** |
+| Phase 5 Security Suite | `node backend/tests/security-remediation-phase5.test.js` | 0 | **6 Passed, 0 Failed** |
+| Linting (Frontend + Backend) | `pnpm lint` | 0 | **0 Errors** (33 frontend warnings, 16 backend warnings) |
+| Frontend Production Build | `pnpm build:frontend` | 0 | **58/58 pages** compiled & generated |
+| Prisma Schema Validation | `pnpm --filter backend exec prisma validate` | 0 | **Valid** (`prisma\schema.prisma`) |
+| Database Integrity Validation | `pnpm test:db` | 0 | **0 Failures** (17.60s) |
+| Dependency Audit | `pnpm audit` | 1 | **2 dev-only advisories** (`cross-spawn@7.0.6` Critical, `zod@3.25.76` High in ESLint chains) |

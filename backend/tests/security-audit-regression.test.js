@@ -223,6 +223,19 @@ async function main() {
     assert.equal(meAfter.json.error.code, 'SESSION_REVOKED');
   });
 
+  // FIND-010: Career paths & opportunities query operator / HPP sanitization
+  await test('FIND-010a: NoSQL operator in career paths query is sanitized (HTTP 200, no 500)', async () => {
+    const r = await req(`${API}/careers/paths?category[$ne]=nonexistent&difficulty[$gt]=`);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.success, true);
+  });
+
+  await test('FIND-010b: HTTP Parameter Pollution in career paths query is sanitized (HTTP 200, no 500)', async () => {
+    const r = await req(`${API}/careers/paths?category=Tech&category=Design`);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.success, true);
+  });
+
   console.log(`\n=== SECURITY AUDIT REGRESSION SUMMARY: ${passed} Passed, ${failed} Failed ===`);
   if (failed > 0) process.exit(1);
 }

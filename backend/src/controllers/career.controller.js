@@ -1,4 +1,10 @@
 import * as careerService from '../services/career.service.js';
+import { sanitizeQueryString } from '../utils/validation.js';
+
+function cleanParam(val) {
+  const s = sanitizeQueryString(val);
+  return !s || s === 'undefined' || s === 'null' ? undefined : s;
+}
 
 // ============================================================================
 // MODULE 3A: CAREER PATHS & GOALS
@@ -7,7 +13,6 @@ import * as careerService from '../services/career.service.js';
 export async function listCareerPaths(req, res, next) {
   try {
     const { category, difficulty, search, page, limit } = req.query;
-    const cleanParam = (val) => (val === 'undefined' || val === 'null' || !val ? undefined : val);
     const result = await careerService.listCareerPaths({
       category: cleanParam(category),
       difficulty: cleanParam(difficulty),
@@ -127,7 +132,6 @@ export async function listOpportunities(req, res, next) {
     } = req.query;
 
     const currentStudentId = req.user?.role === 'STUDENT' ? req.user.id : null;
-    const cleanParam = (val) => (val === 'undefined' || val === 'null' || !val ? undefined : val);
 
     const result = await careerService.listOpportunities({
       type: cleanParam(type),
@@ -275,9 +279,9 @@ export async function getCompanyApplications(req, res, next) {
   try {
     const { opportunityId, status, search, page, limit } = req.query;
     const applications = await careerService.getCompanyApplications(req.user.id, {
-      opportunityId,
-      status,
-      search,
+      opportunityId: cleanParam(opportunityId),
+      status: cleanParam(status),
+      search: cleanParam(search),
       page: Number(page) || 1,
       limit: Number(limit) || 50,
     });
