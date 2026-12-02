@@ -47,6 +47,22 @@ export async function getPublicProfile(req, res, next) {
       });
     }
 
+    if (req.user?.id !== userId && req.user?.role !== 'ADMIN') {
+      const settings = await profileService.getUserSettings(userId);
+      if (settings?.profileVisibility === 'PRIVATE') {
+        return res.status(403).json({
+          success: false,
+          error: { code: 'PROFILE_PRIVATE', message: 'This user profile is private' },
+        });
+      }
+      if (settings?.profileVisibility === 'RECRUITERS_ONLY' && req.user?.role !== 'COMPANY') {
+        return res.status(403).json({
+          success: false,
+          error: { code: 'PROFILE_PRIVATE', message: 'This user profile is visible to recruiters only' },
+        });
+      }
+    }
+
     // Sanitize private fields for public view
     const publicData = {
       id: profile.id,
@@ -72,6 +88,24 @@ export async function getPublicProfile(req, res, next) {
       success: true,
       data: publicData,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getMySettings(req, res, next) {
+  try {
+    const settings = await profileService.getUserSettings(req.user.id);
+    return res.status(200).json({ success: true, data: settings });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateMySettings(req, res, next) {
+  try {
+    const settings = await profileService.updateUserSettings(req.user.id, req.body || {});
+    return res.status(200).json({ success: true, message: 'Settings saved', data: settings });
   } catch (err) {
     next(err);
   }

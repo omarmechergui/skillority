@@ -79,7 +79,7 @@ export default function AdminInstructorsPage() {
 
   const handleCopy = () => {
     if (!invitationResult?.invitationToken) return;
-    const inviteUrl = `${window.location.origin}/register/instructor?token=${invitationResult.invitationToken}`;
+    const inviteUrl = `${window.location.origin}/auth/accept-invitation?token=${invitationResult.invitationToken}`;
     navigator.clipboard.writeText(inviteUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);

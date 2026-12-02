@@ -294,6 +294,12 @@ export default function StudentProgressPage() {
                           >
                             View Course <ExternalLink className="w-3 h-3" />
                           </Link>
+                          <Link
+                            href={`/verify/${cert.credentialId}`}
+                            className="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1"
+                          >
+                            Verify / PDF <ExternalLink className="w-3 h-3" />
+                          </Link>
                         </div>
                       </div>
                     ))}

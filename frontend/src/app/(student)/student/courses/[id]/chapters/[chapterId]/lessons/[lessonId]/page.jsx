@@ -8,7 +8,7 @@ import { studentNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import { coursesApi, learningApi } from '@/lib/api';
+import { coursesApi, learningApi, assessmentApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
   ArrowLeft,
@@ -22,6 +22,9 @@ import {
   Lock,
   AlertCircle,
   Info,
+  Volume2,
+  Square,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 function renderLessonContent(content) {
@@ -47,6 +50,38 @@ function renderLessonContent(content) {
             const type = String(block.type || 'TEXT').toUpperCase();
             const key = block.id || `block-${index}`;
 
+            if (type === 'IMAGE' && (block.url || block.content)) {
+              return (
+                <figure key={key} className="space-y-2">
+                  <div className="rounded-xl overflow-hidden border border-border bg-slate-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={block.url || block.content}
+                      alt={block.caption || 'Lesson visual'}
+                      className="w-full max-h-96 object-contain mx-auto"
+                    />
+                  </div>
+                  {block.caption && (
+                    <figcaption className="text-xs text-slate-500 flex items-center gap-1.5">
+                      <ImageIcon className="w-3.5 h-3.5" /> {block.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            }
+
+            if (type === 'VIDEO' && (block.url || block.content)) {
+              return (
+                <div key={key} className="rounded-xl overflow-hidden border border-border bg-slate-900">
+                  <video src={block.url || block.content} controls className="w-full max-h-96" />
+                </div>
+              );
+            }
+
+            if (type === 'QUICK_TEST') {
+              return null;
+            }
+
             if (type === 'CODE') {
               return (
                 <div key={key} className="space-y-2">
@@ -61,6 +96,12 @@ function renderLessonContent(content) {
                   <pre className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800">
                     <code>{block.content}</code>
                   </pre>
+                  {block.result && (
+                    <div className="p-3 bg-slate-100 border border-border rounded-lg text-xs font-mono text-slate-800">
+                      <span className="font-sans font-semibold text-slate-500 mr-2">Expected Output:</span>
+                      {block.result}
+                    </div>
+                  )}
                 </div>
               );
             }
@@ -143,6 +184,10 @@ export default function StudentLessonViewerPage() {
   const [completing, setCompleting] = useState(false);
   const [actionError, setActionError] = useState(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [quickAnswers, setQuickAnswers] = useState({});
+  const [quickResult, setQuickResult] = useState(null);
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
 
   const loadLessonData = useCallback(async () => {
     if (authLoading || !courseId) return;
@@ -359,9 +404,122 @@ export default function StudentLessonViewerPage() {
 
                 {/* Structured Lesson Body */}
                 <div className="space-y-4 pt-2">
-                  <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Overview &amp; Core Principles</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Overview &amp; Core Principles</h2>
+                    {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        onClick={() => {
+                          if (isSpeaking) {
+                            window.speechSynthesis.cancel();
+                            setIsSpeaking(false);
+                            return;
+                          }
+                          const blocks = Array.isArray(lesson.content?.blocks) ? lesson.content.blocks : [];
+                          const audioBlock = blocks.find((b) => String(b.type || '').toUpperCase() === 'AI_AUDIO');
+                          const textToRead =
+                            audioBlock?.content ||
+                            lesson.content?.lead ||
+                            blocks
+                              .filter((b) => String(b.type || '').toUpperCase() === 'TEXT')
+                              .map((b) => b.content)
+                              .join('. ');
+                          if (!textToRead) return;
+                          window.speechSynthesis.cancel();
+                          const utter = new SpeechSynthesisUtterance(textToRead);
+                          utter.onend = () => setIsSpeaking(false);
+                          utter.onerror = () => setIsSpeaking(false);
+                          setIsSpeaking(true);
+                          window.speechSynthesis.speak(utter);
+                        }}
+                      >
+                        {isSpeaking ? (
+                          <><Square className="w-3.5 h-3.5 mr-1.5 text-rose-600" /> Stop AI Voice</>
+                        ) : (
+                          <><Volume2 className="w-3.5 h-3.5 mr-1.5 text-primary" /> Listen (AI Voice)</>
+                        )}
+                      </Button>
+                    )}
+                  </div>
                   {renderLessonContent(lesson.content)}
                 </div>
+
+                {/* 5-Question Quick Test (when authored) */}
+                {(() => {
+                  const blocks = Array.isArray(lesson.content?.blocks) ? lesson.content.blocks : [];
+                  const qtBlock = blocks.find((b) => String(b.type || '').toUpperCase() === 'QUICK_TEST');
+                  const qtQuestions = Array.isArray(qtBlock?.questions)
+                    ? qtBlock.questions
+                    : (Array.isArray(lesson.content?.quickTest?.questions) ? lesson.content.quickTest.questions : []);
+                  if (qtQuestions.length === 0) return null;
+                  return (
+                    <div className="p-5 rounded-xl border border-border bg-slate-50 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-slate-900">Quick Knowledge Check ({qtQuestions.length} Questions)</h3>
+                        <Badge variant="primary" className="text-[10px]">80% to Pass</Badge>
+                      </div>
+                      {qtQuestions.map((q, qIdx) => {
+                        const qKey = q.id !== undefined ? q.id : qIdx;
+                        return (
+                          <div key={qKey} className="p-3 bg-white rounded-lg border border-border space-y-2">
+                            <p className="text-xs font-semibold text-slate-900">
+                              {qIdx + 1}. {q.question || q.prompt}
+                            </p>
+                            <div className="space-y-1">
+                              {(q.options || []).map((opt, oIdx) => (
+                                <label key={oIdx} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name={`qt-${qKey}`}
+                                    checked={quickAnswers[qKey] === oIdx}
+                                    onChange={() => setQuickAnswers((prev) => ({ ...prev, [qKey]: oIdx }))}
+                                  />
+                                  <span>{opt}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {quickResult && (
+                        <div
+                          className={`p-3 rounded-lg text-xs font-semibold border ${
+                            quickResult.passed
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-amber-50 border-amber-200 text-amber-800'
+                          }`}
+                        >
+                          Score: {quickResult.score}% ({quickResult.correctCount}/{quickResult.totalQuestions}) —{' '}
+                          {quickResult.passed ? 'Passed!' : 'Requires 80% to pass. Try again.'}
+                        </div>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={quickSubmitting}
+                        onClick={async () => {
+                          setQuickSubmitting(true);
+                          setActionError(null);
+                          try {
+                            const res = await assessmentApi.submitLessonQuickTest(lesson.id, quickAnswers);
+                            if (res.error) throw new Error(res.error.message || 'Quick test failed');
+                            setQuickResult(res.data);
+                          } catch (err) {
+                            setActionError(err.message || 'Failed to submit quick test');
+                          } finally {
+                            setQuickSubmitting(false);
+                          }
+                        }}
+                        className="text-xs"
+                      >
+                        {quickSubmitting ? 'Scoring...' : 'Submit Quick Test'}
+                      </Button>
+                    </div>
+                  );
+                })()}
 
                 {/* Bottom Navigation */}
                 <div className="pt-6 border-t border-border flex items-center justify-between">

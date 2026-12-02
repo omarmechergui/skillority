@@ -360,9 +360,9 @@ export default function FinalAssessmentPage() {
             <div className="pt-6 border-t border-border flex flex-wrap justify-center gap-3">
               {isCertified && certificateData ? (
                 <>
-                  <Link href={`/certificates/${certificateData.credentialId}`}>
+                  <Link href={`/verify/${certificateData.credentialId}`}>
                     <Button variant="primary" size="md">
-                      <Download className="w-4 h-4 mr-2" /> View Certificate
+                      <Download className="w-4 h-4 mr-2" /> View / Print Certificate
                     </Button>
                   </Link>
                   <Button
@@ -370,7 +370,7 @@ export default function FinalAssessmentPage() {
                     size="md"
                     onClick={() => {
                       if (navigator?.clipboard) {
-                        navigator.clipboard.writeText(`${window.location.origin}/certificates/${certificateData.credentialId}`);
+                        navigator.clipboard.writeText(`${window.location.origin}/verify/${certificateData.credentialId}`);
                       }
                     }}
                   >

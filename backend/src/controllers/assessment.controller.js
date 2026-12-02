@@ -27,6 +27,7 @@ export async function submitAssessment(req, res, next) {
   } catch (err) {
     if (err.message === 'COURSE_NOT_FOUND') return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: err.message } });
     if (err.message?.startsWith('NOT_ENROLLED')) return res.status(403).json({ success: false, error: { code: 'NOT_ENROLLED', message: err.message } });
+    if (err.message?.startsWith('COURSE_INCOMPLETE')) return res.status(400).json({ success: false, error: { code: 'COURSE_INCOMPLETE', message: err.message } });
     if (err.message?.startsWith('INVALID_ASSESSMENT')) return res.status(400).json({ success: false, error: { code: 'INVALID_ASSESSMENT', message: err.message } });
     next(err);
   }
@@ -61,6 +62,25 @@ export async function verifyCertificate(req, res, next) {
     if (!cert) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Invalid certificate ID' } });
     return res.status(200).json({ success: true, data: cert });
   } catch (err) {
+    next(err);
+  }
+}
+
+export async function submitQuickTest(req, res, next) {
+  try {
+    const { lessonId } = req.params;
+    const { answers } = req.body;
+    const result = await assessmentService.submitLessonQuickTest(req.user.id, lessonId, answers || {});
+    return res.status(200).json({
+      success: true,
+      message: result.passed ? 'Quick test passed!' : 'Quick test requires 80% to pass.',
+      data: result,
+    });
+  } catch (err) {
+    if (err.message === 'LESSON_NOT_FOUND') return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: err.message } });
+    if (err.message?.startsWith('NOT_ENROLLED')) return res.status(403).json({ success: false, error: { code: 'NOT_ENROLLED', message: err.message } });
+    if (err.message === 'CHAPTER_LOCKED_REQUIRES_COINS') return res.status(403).json({ success: false, error: { code: 'CHAPTER_LOCKED', message: err.message } });
+    if (err.message?.startsWith('INVALID_QUICK_TEST')) return res.status(400).json({ success: false, error: { code: 'INVALID_QUICK_TEST', message: err.message } });
     next(err);
   }
 }

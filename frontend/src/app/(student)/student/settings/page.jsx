@@ -53,6 +53,52 @@ export default function StudentSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [profileVisibility, setProfileVisibility] = useState('PUBLIC');
+
+  useEffect(() => {
+    let active = true;
+    profileApi
+      .getMySettings()
+      .then((res) => {
+        if (!active || !res?.data) return;
+        const s = res.data;
+        if (s.profileVisibility) setProfileVisibility(s.profileVisibility);
+        if (s.preferences && typeof s.preferences === 'object') {
+          setNotificationSettings((prev) => ({ ...prev, ...s.preferences }));
+        } else {
+          setNotificationSettings((prev) => ({
+            ...prev,
+            emailCourseUpdates: s.emailNotifications ?? prev.emailCourseUpdates,
+            inAppRewards: s.inAppNotifications ?? prev.inAppRewards,
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSavePreferences = async () => {
+    setIsSaving(true);
+    setErrorMessage('');
+    setSavedSuccess(false);
+    try {
+      const res = await profileApi.updateMySettings({
+        emailNotifications: Boolean(notificationSettings.emailCourseUpdates || notificationSettings.emailJobMatches),
+        inAppNotifications: Boolean(notificationSettings.inAppRewards || notificationSettings.inAppMessages),
+        profileVisibility,
+        preferences: notificationSettings,
+      });
+      if (res.error) throw new Error(res.error.message || 'Failed to save preferences');
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err) {
+      setErrorMessage(err.message || 'Could not save preferences.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // Hydrate form whenever user data becomes available
   useEffect(() => {
@@ -567,6 +613,12 @@ export default function StudentSettingsPage() {
                   />
                 </div>
               </div>
+              <div className="pt-4 flex justify-end">
+                <Button type="button" size="sm" disabled={isSaving} onClick={handleSavePreferences} className="text-xs">
+                  <Save className="w-3.5 h-3.5 mr-1.5" />
+                  {isSaving ? 'Saving...' : 'Save Notification Preferences'}
+                </Button>
+              </div>
             </Card>
           </div>
         )}
@@ -607,7 +659,8 @@ export default function StudentSettingsPage() {
                 </div>
                 <input
                   type="checkbox"
-                  defaultChecked
+                  checked={profileVisibility !== 'PRIVATE'}
+                  onChange={(e) => setProfileVisibility(e.target.checked ? 'PUBLIC' : 'PRIVATE')}
                   className="w-4 h-4 text-primary rounded border-border focus:ring-primary"
                 />
               </div>
@@ -623,6 +676,12 @@ export default function StudentSettingsPage() {
                   className="w-4 h-4 text-primary rounded border-border focus:ring-primary"
                 />
               </div>
+            </div>
+            <div className="pt-4 flex justify-end">
+              <Button type="button" size="sm" disabled={isSaving} onClick={handleSavePreferences} className="text-xs">
+                <Save className="w-3.5 h-3.5 mr-1.5" />
+                {isSaving ? 'Saving...' : 'Save Privacy Settings'}
+              </Button>
             </div>
           </Card>
         )}

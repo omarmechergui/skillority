@@ -226,3 +226,31 @@ export function requireOwnershipOrAdmin(ownerParamOrFn) {
     return next();
   };
 }
+
+/**
+ * Email Verification Guard
+ * Ensures authenticated user has verified their email address.
+ */
+export function requireVerified(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: 'UNAUTHORIZED',
+        message: 'Authentication required',
+      },
+    });
+  }
+
+  if (!req.user.isVerified) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Please verify your email address before accessing this feature.',
+      },
+    });
+  }
+
+  return next();
+}

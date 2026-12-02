@@ -146,6 +146,47 @@ export default function RecruiterSettingsPage() {
     }
   };
 
+  const [prefs, setPrefs] = useState({
+    language: 'en',
+    emailNotifications: true,
+    inAppNotifications: true,
+  });
+  const [savingPrefs, setSavingPrefs] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    profileApi
+      .getMySettings()
+      .then((res) => {
+        if (!active || !res?.data) return;
+        setPrefs((prev) => ({
+          language: res.data.language || prev.language,
+          emailNotifications: res.data.emailNotifications ?? prev.emailNotifications,
+          inAppNotifications: res.data.inAppNotifications ?? prev.inAppNotifications,
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSavePrefs = async () => {
+    setSavingPrefs(true);
+    setErrorMessage('');
+    setSavedSuccess(false);
+    try {
+      const res = await profileApi.updateMySettings(prefs);
+      if (res.error) throw new Error(res.error.message || 'Failed to save preferences');
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err) {
+      setErrorMessage(err.message || 'Could not save preferences.');
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
   return (
     <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
       <div className="space-y-8 max-w-4xl mx-auto">
@@ -390,6 +431,48 @@ export default function RecruiterSettingsPage() {
             </Button>
           </div>
         </form>
+
+        <Card className="p-6 space-y-4">
+          <h2 className="text-base font-bold text-slate-900">Workspace Preferences &amp; Notifications</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Language</label>
+              <select
+                value={prefs.language}
+                onChange={(e) => setPrefs((p) => ({ ...p, language: e.target.value }))}
+                className="w-full px-3 py-2 border border-border rounded-lg"
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="ar">العربية</option>
+              </select>
+            </div>
+            <div className="space-y-2 pt-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={prefs.emailNotifications}
+                  onChange={(e) => setPrefs((p) => ({ ...p, emailNotifications: e.target.checked }))}
+                />
+                <span>Email application &amp; candidate alerts</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={prefs.inAppNotifications}
+                  onChange={(e) => setPrefs((p) => ({ ...p, inAppNotifications: e.target.checked }))}
+                />
+                <span>In-app notifications</span>
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" size="sm" disabled={savingPrefs} onClick={handleSavePrefs} className="text-xs">
+              <Save className="w-3.5 h-3.5 mr-1.5" />
+              {savingPrefs ? 'Saving...' : 'Save Preferences'}
+            </Button>
+          </div>
+        </Card>
       </div>
     </DashboardShell>
   );

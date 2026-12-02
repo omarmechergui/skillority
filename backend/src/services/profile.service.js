@@ -130,3 +130,31 @@ export async function updateProfile(userId, rawUpdateData = {}, userRole = null)
     },
   });
 }
+
+export async function getUserSettings(userId) {
+  return prisma.userSettings.upsert({
+    where: { userId },
+    update: {},
+    create: { userId },
+  });
+}
+
+export async function updateUserSettings(userId, data = {}) {
+  const allowed = {};
+  if (typeof data.language === 'string' && data.language.trim()) allowed.language = data.language.trim().slice(0, 10);
+  if (typeof data.timezone === 'string' && data.timezone.trim()) allowed.timezone = data.timezone.trim().slice(0, 64);
+  if (typeof data.emailNotifications === 'boolean') allowed.emailNotifications = data.emailNotifications;
+  if (typeof data.inAppNotifications === 'boolean') allowed.inAppNotifications = data.inAppNotifications;
+  if (typeof data.profileVisibility === 'string' && ['PUBLIC', 'RECRUITERS_ONLY', 'PRIVATE'].includes(data.profileVisibility)) {
+    allowed.profileVisibility = data.profileVisibility;
+  }
+  if (data.preferences && typeof data.preferences === 'object') {
+    allowed.preferences = data.preferences;
+  }
+
+  return prisma.userSettings.upsert({
+    where: { userId },
+    update: allowed,
+    create: { userId, ...allowed },
+  });
+}

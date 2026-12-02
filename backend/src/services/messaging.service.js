@@ -43,17 +43,20 @@ export async function getUserConversations(userId) {
   return convList;
 }
 
-export async function getConversationMessages(userId, conversationId) {
-  return prisma.message.findMany({
+export async function getConversationMessages(userId, conversationId, limit = 100) {
+  const safeLimit = Math.max(1, Math.min(parseInt(limit, 10) || 100, 200));
+  const messages = await prisma.message.findMany({
     where: {
       conversationId,
       OR: [{ senderId: userId }, { recipientId: userId }],
     },
-    orderBy: { createdAt: 'asc' },
+    orderBy: { createdAt: 'desc' },
+    take: safeLimit,
     include: {
       sender: { select: { id: true, profile: true } },
     },
   });
+  return messages.reverse();
 }
 
 export async function sendMessage(senderId, conversationId, recipientId, content) {

@@ -6,7 +6,9 @@ export const coursesApi = {
   // while unauthenticated visitors still browse public courses cleanly.
   getCourses: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/courses${query ? `?${query}` : ''}`);
+    return api.get(`/courses${query ? `?${query}` : ''}`, {
+      requiresAuth: Boolean(params.instructorId),
+    });
   },
   getCourse: (id, params = {}) => {
     const query = new URLSearchParams(params).toString();

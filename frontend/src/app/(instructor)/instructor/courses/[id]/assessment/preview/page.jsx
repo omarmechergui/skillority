@@ -1,73 +1,110 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { instructorNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import { ArrowLeft, Edit, Award, CheckCircle } from 'lucide-react';
+import { coursesApi } from '@/lib/api';
+import { ArrowLeft, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
-export default function AssessmentPreviewPage({ params }) {
+export default function InstructorAssessmentPreviewPage() {
+  const params = useParams();
+  const courseId = params?.id || '';
+
+  const [course, setCourse] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadData = useCallback(async () => {
+    if (!courseId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await coursesApi.getCourse(courseId, { includeContent: 'true' });
+      if (res.error || !res.data) throw new Error(res.error?.message || 'Course not found');
+      setCourse(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to load assessment preview.');
+    } finally {
+      setLoading(false);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const assessment = course?.finalAssessment;
+  const questions = Array.isArray(assessment?.questions) ? assessment.questions : [];
+
   return (
-    <DashboardShell roleTitle="Instructor Portal" navItems={instructorNav}>
-      <div className="space-y-6 max-w-4xl mx-auto">
+    <DashboardShell role="INSTRUCTOR" navItems={instructorNav}>
+      <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href={`/instructor/courses/${params.id}/assessment/edit`}>
-              <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div>
-              <Badge variant="success" className="text-[10px]">Student Perspective Preview</Badge>
-              <h1 className="text-2xl font-bold text-slate-900">Final Assessment Preview</h1>
-            </div>
-          </div>
-
-          <Link href={`/instructor/courses/${params.id}/assessment/edit`}>
-            <Button variant="outline" className="text-xs font-semibold flex items-center gap-1.5">
-              <Edit className="w-4 h-4" />
-              Back to Builder
-            </Button>
+          <Link
+            href={`/instructor/courses/${courseId}/assessment/edit`}
+            className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Assessment Builder
           </Link>
+          <Badge variant="primary">Instructor Preview</Badge>
         </div>
 
-        <Card className="p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between p-4 bg-purple-50/70 border border-purple-200 rounded-xl">
-            <div className="space-y-1">
-              <h2 className="font-bold text-sm text-purple-950 flex items-center gap-2">
-                <Award className="w-4 h-4 text-purple-600" />
-                Course Certification Examination
-              </h2>
-              <p className="text-xs text-purple-800">
-                Passing score requirement: 80% · Grants verified final completion certificate
-              </p>
-            </div>
-            <Badge variant="primary" className="text-xs">Timed Exam</Badge>
-          </div>
-
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <h3 className="font-bold text-sm text-slate-900">
-                1. Which Next.js API revalidates tagged cache data across edge points?
-              </h3>
-              <div className="space-y-2 text-xs">
-                {['revalidatePath()', 'revalidateTag()', 'cache.clear()', 'purgeCache()'].map((opt, i) => (
-                  <div key={i} className="p-3 rounded-lg border border-border bg-slate-50/50 flex items-center gap-3">
-                    <span className="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center font-bold text-[10px]">
-                      {String.fromCharCode(65 + i)}
-                    </span>
-                    <span className="text-slate-800 font-medium">{opt}</span>
-                  </div>
-                ))}
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </Card>
+        ) : error ? (
+          <Card className="p-6 border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            <Card className="p-6 flex items-center justify-between">
+              <div>
+                <h1 className="text-xl font-bold text-slate-900">{course?.title} — Final Assessment</h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  {questions.length} question(s) · Passing Score: {Math.max(80, Number(assessment?.passingScore) || 80)}%
+                </p>
               </div>
-            </div>
+            </Card>
+
+            {questions.length === 0 ? (
+              <Card className="p-8 text-center text-xs text-slate-500">
+                No questions authored yet. Return to the Assessment Builder to add questions.
+              </Card>
+            ) : (
+              questions.map((q, idx) => (
+                <Card key={q.id || idx} className="p-5 space-y-3">
+                  <p className="text-sm font-bold text-slate-900">
+                    {idx + 1}. {q.question || q.prompt}
+                  </p>
+                  <div className="space-y-1.5">
+                    {(q.options || []).map((opt, optIdx) => {
+                      const isCorrect = Number(q.correctOptionIndex) === optIdx;
+                      return (
+                        <div
+                          key={optIdx}
+                          className={`px-3 py-2 rounded-lg text-xs border flex items-center justify-between ${
+                            isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900 font-semibold' : 'bg-slate-50 border-border text-slate-700'
+                          }`}
+                        >
+                          <span>{opt}</span>
+                          {isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
-        </Card>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

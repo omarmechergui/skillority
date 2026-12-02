@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import prisma from '../config/database.js';
 import {
   hashPassword,
@@ -11,6 +12,28 @@ import {
   verifyAccessToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
+import { sendVerificationEmail } from '../services/email.service.js';
+
+async function createAndDispatchVerification(userId, email) {
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const tokenHash = hashCryptoToken(`${email}:${code}`);
+
+  await prisma.emailVerificationToken.updateMany({
+    where: { email, used: false },
+    data: { used: true },
+  });
+
+  await prisma.emailVerificationToken.create({
+    data: {
+      userId,
+      email,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+    },
+  });
+
+  await sendVerificationEmail({ email, code });
+}
 
 // Cookie configuration for tokens
 const COOKIE_OPTIONS = {
@@ -46,7 +69,7 @@ export async function registerStudent(req, res, next) {
         email,
         passwordHash,
         role: 'STUDENT',
-        isVerified: true, // Verification placeholder
+        isVerified: false,
         profile: {
           create: {
             firstName,
@@ -84,17 +107,20 @@ export async function registerStudent(req, res, next) {
       },
     });
 
+    await createAndDispatchVerification(user.id, email);
+
     res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
     res.cookie('accessToken', accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
 
     res.status(201).json({
       success: true,
-      message: 'Student account created successfully',
+      message: 'Student account created successfully. Please verify your email address.',
       data: {
         user: {
           id: user.id,
           email: user.email,
           role: user.role,
+          isVerified: user.isVerified,
           profile: user.profile,
           wallet: user.wallet || { balance: 0 },
         },
@@ -132,7 +158,7 @@ export async function registerCompany(req, res, next) {
         email,
         passwordHash,
         role: 'COMPANY',
-        isVerified: true,
+        isVerified: false,
         profile: {
           create: {
             firstName,
@@ -165,17 +191,20 @@ export async function registerCompany(req, res, next) {
       },
     });
 
+    await createAndDispatchVerification(user.id, email);
+
     res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
     res.cookie('accessToken', accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
 
     res.status(201).json({
       success: true,
-      message: 'Company account created successfully',
+      message: 'Company account created successfully. Please verify your email address.',
       data: {
         user: {
           id: user.id,
           email: user.email,
           role: user.role,
+          isVerified: user.isVerified,
           profile: user.profile,
           wallet: user.wallet || { balance: 0 },
         },
@@ -245,6 +274,14 @@ export async function login(req, res, next) {
       tokenVersion: user.tokenVersion,
     });
 
+    // Clean up expired or revoked refresh tokens for this user to prevent unbounded collection growth
+    await prisma.refreshToken.deleteMany({
+      where: {
+        userId: user.id,
+        OR: [{ revoked: true }, { expiresAt: { lt: new Date() } }],
+      },
+    }).catch(() => {});
+
     // Save refresh token hash
     await prisma.refreshToken.create({
       data: {
@@ -265,6 +302,7 @@ export async function login(req, res, next) {
           id: user.id,
           email: user.email,
           role: user.role,
+          isVerified: user.isVerified,
           profile: user.profile,
           wallet: user.wallet || { balance: 0 },
         },
@@ -448,6 +486,7 @@ export async function refresh(req, res, next) {
           id: user.id,
           email: user.email,
           role: user.role,
+          isVerified: user.isVerified,
           profile: user.profile,
           wallet: user.wallet || { balance: 0 },
         },
@@ -555,6 +594,79 @@ export async function resetPassword(req, res, next) {
     res.status(200).json({
       success: true,
       message: 'Password reset successful. All active sessions have been invalidated. Please sign in.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Verify Email with 6-digit OTP
+ */
+export async function verifyEmail(req, res, next) {
+  try {
+    const email = (req.validatedBody.email || '').trim().toLowerCase();
+    const code = (req.validatedBody.code || '').trim();
+    const tokenHash = hashCryptoToken(`${email}:${code}`);
+
+    const record = await prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!record || record.used || record.expiresAt < new Date() || record.email !== email) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_VERIFICATION_CODE',
+          message: 'The verification code is invalid, used, or expired.',
+        },
+      });
+    }
+
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      await tx.emailVerificationToken.update({
+        where: { id: record.id },
+        data: { used: true },
+      });
+
+      return tx.user.update({
+        where: { id: record.userId },
+        data: { isVerified: true },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          isVerified: true,
+          profile: true,
+        },
+      });
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Email address verified successfully.',
+      data: { user: updatedUser },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Resend Email Verification OTP
+ */
+export async function resendVerification(req, res, next) {
+  try {
+    const email = (req.validatedBody.email || '').trim().toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (user && !user.isVerified) {
+      await createAndDispatchVerification(user.id, email);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'If an unverified account exists with this email, a new verification code has been dispatched.',
     });
   } catch (err) {
     next(err);

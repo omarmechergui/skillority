@@ -36,6 +36,32 @@ export async function listUsers({ role, isActive, search, page = 1, limit = 20 }
   return { users, total, page: safePage, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) };
 }
 
+export async function getUserById(userId) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      isActive: true,
+      isVerified: true,
+      createdAt: true,
+      updatedAt: true,
+      profile: true,
+      wallet: { select: { balance: true } },
+      _count: {
+        select: {
+          enrollments: true,
+          coursesAuthored: true,
+          applications: true,
+          companyOpportunities: true,
+          certificates: true,
+        },
+      },
+    },
+  });
+}
+
 export async function updateUserStatus(userId, { isActive }) {
   // If deactivating, increment tokenVersion to immediately revoke all active JWT sessions
   return prisma.user.update({
@@ -132,5 +158,36 @@ export async function getPlatformStatistics() {
       totalTransactions,
     },
     recentCourses,
+  };
+}
+
+export async function getReportsAnalytics() {
+  const [
+    stats,
+    totalOpportunities,
+    openOpportunities,
+    totalApplications,
+    totalCertificates,
+    totalPosts,
+  ] = await Promise.all([
+    getPlatformStatistics(),
+    prisma.opportunity.count(),
+    prisma.opportunity.count({ where: { status: 'PUBLISHED', isOpen: true } }),
+    prisma.application.count(),
+    prisma.certificate.count(),
+    prisma.communityPost.count(),
+  ]);
+
+  return {
+    ...stats,
+    careers: {
+      totalOpportunities,
+      openOpportunities,
+      totalApplications,
+    },
+    learning: {
+      totalCertificates,
+      totalCommunityPosts: totalPosts,
+    },
   };
 }

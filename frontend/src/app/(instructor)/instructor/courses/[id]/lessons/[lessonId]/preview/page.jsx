@@ -1,71 +1,124 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { instructorNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import { ArrowLeft, Edit, CheckCircle, Clock } from 'lucide-react';
+import { coursesApi } from '@/lib/api';
+import { ArrowLeft, Clock, Loader2, AlertCircle } from 'lucide-react';
 
-export default function InstructorLessonPreviewPage({ params }) {
+export default function InstructorLessonPreviewPage() {
+  const params = useParams();
+  const courseId = params?.id || '';
+  const lessonId = params?.lessonId || '';
+
+  const [lesson, setLesson] = useState(null);
+  const [chapterTitle, setChapterTitle] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadLesson = useCallback(async () => {
+    if (!courseId || !lessonId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await coursesApi.getCourse(courseId, { includeContent: 'true' });
+      const chapters = res.data?.chapters || [];
+      let found = null;
+      for (const ch of chapters) {
+        const match = (ch.lessons || []).find((l) => l.id === lessonId);
+        if (match) {
+          found = match;
+          setChapterTitle(`Chapter ${ch.order}: ${ch.title}`);
+          break;
+        }
+      }
+      if (!found) throw new Error('Lesson not found');
+      setLesson(found);
+    } catch (err) {
+      setError(err.message || 'Failed to load lesson preview.');
+    } finally {
+      setLoading(false);
+    }
+  }, [courseId, lessonId]);
+
+  useEffect(() => {
+    loadLesson();
+  }, [loadLesson]);
+
+  const blocks = Array.isArray(lesson?.content?.blocks) ? lesson.content.blocks : [];
+
   return (
-    <DashboardShell roleTitle="Instructor Portal" navItems={instructorNav}>
-      <div className="space-y-6 max-w-4xl mx-auto">
+    <DashboardShell role="INSTRUCTOR" navItems={instructorNav}>
+      <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href={`/instructor/courses/${params.id}/lessons/${params.lessonId}/edit`}>
-              <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div>
-              <Badge variant="success" className="text-[10px]">Student Perspective Preview</Badge>
-              <h1 className="text-2xl font-bold text-slate-900">Server Actions & Cache Invalidation</h1>
-            </div>
-          </div>
-
-          <Link href={`/instructor/courses/${params.id}/lessons/${params.lessonId}/edit`}>
-            <Button variant="outline" className="text-xs font-semibold flex items-center gap-1.5">
-              <Edit className="w-4 h-4" />
-              Back to Builder
-            </Button>
+          <Link
+            href={`/instructor/courses/${courseId}/lessons/${lessonId}/edit`}
+            className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Lesson Builder
           </Link>
+          <Badge variant="primary">Student Preview Mode</Badge>
         </div>
 
-        {/* Rendered Lesson Content */}
-        <Card className="p-6 sm:p-8 space-y-6">
-          <div className="flex items-center gap-3 text-xs text-slate-500 pb-4 border-b border-border">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              25 min read & exercise
-            </span>
-            <span>•</span>
-            <span>Chapter 1: Next.js App Router Architecture</span>
-          </div>
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </Card>
+        ) : error ? (
+          <Card className="p-6 border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </Card>
+        ) : lesson && (
+          <Card className="p-6 sm:p-8 space-y-6">
+            <div className="space-y-1 border-b border-border pb-4">
+              <p className="text-xs font-semibold text-primary uppercase tracking-wider">{chapterTitle}</p>
+              <h1 className="text-2xl font-bold text-slate-900">{lesson.title}</h1>
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> {lesson.duration || 15} mins
+              </p>
+            </div>
 
-          <p className="text-sm text-slate-700 leading-relaxed">
-            Server Actions in Next.js 14 allow direct mutation calls without manual API route scaffolding. In this lesson, we dissect progressive enhancement and cache tag revalidation.
-          </p>
-
-          <div className="bg-slate-950 text-emerald-400 p-4 rounded-xl font-mono text-xs leading-relaxed overflow-x-auto">
-            <pre>{`'use server';
-import { revalidateTag } from 'next/cache';
-
-export async function updateProfile(formData) {
-  const name = formData.get('name');
-  await db.user.update({ where: { id }, data: { name } });
-  revalidateTag('user-profile');
-}`}</pre>
-          </div>
-
-          <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 font-semibold">
-            Key takeaway: Always invoke revalidateTag() inside the action handler after database writes complete.
-          </div>
-        </Card>
+            {blocks.length > 0 ? (
+              <div className="space-y-4">
+                {blocks.map((block, idx) => {
+                  const type = String(block.type || 'TEXT').toUpperCase();
+                  if (type === 'CODE') {
+                    return (
+                      <pre
+                        key={block.id || idx}
+                        className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs overflow-x-auto"
+                      >
+                        <code>{block.content}</code>
+                      </pre>
+                    );
+                  }
+                  if (type === 'CALLOUT') {
+                    return (
+                      <div key={block.id || idx} className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900">
+                        {block.content}
+                      </div>
+                    );
+                  }
+                  return (
+                    <p key={block.id || idx} className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                      {block.content}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-700 whitespace-pre-line">
+                {lesson.content?.lead || 'No content blocks authored yet.'}
+              </p>
+            )}
+          </Card>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

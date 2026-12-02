@@ -10,7 +10,9 @@ export const createCourseSchema = z.object({
   tags: z.array(z.string()).default([]),
 });
 
-export const updateCourseSchema = createCourseSchema.partial();
+export const updateCourseSchema = createCourseSchema.partial().extend({
+  finalAssessment: z.any().optional(),
+});
 
 export const createChapterSchema = z.object({
   title: z.string().min(3, 'Chapter title must be at least 3 characters').max(100),

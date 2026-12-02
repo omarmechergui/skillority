@@ -41,11 +41,8 @@ export default function SignUpPage() {
 
       loginUser(res.data.user, res.data.accessToken);
 
-      if (role === 'STUDENT') {
-        router.push('/onboarding/student');
-      } else {
-        router.push('/onboarding/company');
-      }
+      const encodedEmail = encodeURIComponent(formData.email.trim().toLowerCase());
+      router.push(`/auth/verify-email?email=${encodedEmail}&role=${role}`);
     } catch (err) {
       setError(err.message);
     } finally {

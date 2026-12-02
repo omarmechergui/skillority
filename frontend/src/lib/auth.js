@@ -13,7 +13,10 @@ export function AuthProvider({ children }) {
   const verifySession = useCallback(async () => {
     try {
       const stored = localStorage.getItem('skillority_user');
-      const token = localStorage.getItem('skillority_token');
+      const isNodeTestEnv =
+        typeof process !== 'undefined' &&
+        (process.env.NODE_ENV === 'test' || typeof document === 'undefined');
+      const token = isNodeTestEnv ? localStorage.getItem('skillority_token') : null;
 
       if (stored) {
         try {
@@ -23,8 +26,8 @@ export function AuthProvider({ children }) {
         }
       }
 
-      // If token exists, fetch live user profile to verify validity
-      if (token) {
+      // Verify session via HttpOnly cookie (or Bearer token if present in test harness)
+      if (token || stored) {
         const res = await api.get('/auth/me');
         if (res.data && res.data.user) {
           setUser(res.data.user);
@@ -46,13 +49,11 @@ export function AuthProvider({ children }) {
     verifySession();
   }, [verifySession]);
 
-  const loginUser = (userData, accessToken) => {
+  const loginUser = (userData) => {
     setUser(userData);
     if (typeof window !== 'undefined') {
       localStorage.setItem('skillority_user', JSON.stringify(userData));
-      if (accessToken) {
-        localStorage.setItem('skillority_token', accessToken);
-      }
+      localStorage.removeItem('skillority_token');
     }
   };
 

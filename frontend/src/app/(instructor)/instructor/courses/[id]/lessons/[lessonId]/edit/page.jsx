@@ -86,8 +86,20 @@ export default function HybridLessonBuilderPage() {
     const newBlock = {
       id: `b-${Date.now()}`,
       type,
-      content: type === 'CODE' ? '// Enter code here...' : 'New content block...',
+      content: type === 'CODE' ? '// Enter code here...' : type === 'IMAGE' || type === 'VIDEO' ? '' : 'New content block...',
+      url: '',
+      caption: '',
       language: 'javascript',
+      ...(type === 'QUICK_TEST'
+        ? {
+            questions: Array.from({ length: 5 }, (_, i) => ({
+              id: `qt-${Date.now()}-${i + 1}`,
+              question: `Quick Check Question ${i + 1}`,
+              options: ['Option A', 'Option B', 'Option C', 'Option D'],
+              correctOptionIndex: 0,
+            })),
+          }
+        : {}),
     };
     setBlocks([...blocks, newBlock]);
     setShowBlockModal(false);
@@ -241,6 +253,117 @@ export default function HybridLessonBuilderPage() {
                     className="w-full text-xs font-semibold text-blue-900 bg-blue-50/50 p-3 border border-blue-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
                   />
                 )}
+
+                {(b.type === 'IMAGE' || b.type === 'VIDEO') && (
+                  <div className="space-y-2">
+                    <Input
+                      label={`${b.type === 'IMAGE' ? 'Image' : 'Video'} HTTPS URL`}
+                      value={b.url || b.content || ''}
+                      placeholder="https://..."
+                      onChange={(e) =>
+                        setBlocks(blocks.map((blk) => (blk.id === b.id ? { ...blk, url: e.target.value, content: e.target.value } : blk)))
+                      }
+                    />
+                    <Input
+                      label="Caption (optional)"
+                      value={b.caption || ''}
+                      placeholder="Visual description..."
+                      onChange={(e) =>
+                        setBlocks(blocks.map((blk) => (blk.id === b.id ? { ...blk, caption: e.target.value } : blk)))
+                      }
+                    />
+                  </div>
+                )}
+
+                {b.type === 'AI_AUDIO' && (
+                  <textarea
+                    rows={3}
+                    value={b.content}
+                    placeholder="Narration script for AI Voice / Text-to-Speech..."
+                    onChange={(e) => updateBlockContent(b.id, e.target.value)}
+                    className="w-full text-xs text-slate-700 bg-slate-50 p-3 border border-border rounded-lg"
+                  />
+                )}
+
+                {b.type === 'QUICK_TEST' && (
+                  <div className="space-y-3 bg-slate-50 p-3 rounded-lg border border-border">
+                    <p className="text-xs font-bold text-slate-800">5-Question Quick Test (80% passing rule)</p>
+                    {(b.questions || []).map((q, qIdx) => (
+                      <div key={q.id || qIdx} className="p-3 bg-white rounded-lg border border-border space-y-2">
+                        <input
+                          type="text"
+                          value={q.question}
+                          onChange={(e) =>
+                            setBlocks(
+                              blocks.map((blk) =>
+                                blk.id === b.id
+                                  ? {
+                                      ...blk,
+                                      questions: blk.questions.map((qq, i) =>
+                                        i === qIdx ? { ...qq, question: e.target.value } : qq
+                                      ),
+                                    }
+                                  : blk
+                              )
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs font-semibold border border-border rounded"
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {(q.options || []).map((opt, oIdx) => (
+                            <label key={oIdx} className="flex items-center gap-1.5 text-xs">
+                              <input
+                                type="radio"
+                                name={`qt-${b.id}-${qIdx}`}
+                                checked={Number(q.correctOptionIndex) === oIdx}
+                                onChange={() =>
+                                  setBlocks(
+                                    blocks.map((blk) =>
+                                      blk.id === b.id
+                                        ? {
+                                            ...blk,
+                                            questions: blk.questions.map((qq, i) =>
+                                              i === qIdx ? { ...qq, correctOptionIndex: oIdx } : qq
+                                            ),
+                                          }
+                                        : blk
+                                    )
+                                  )
+                                }
+                              />
+                              <input
+                                type="text"
+                                value={opt}
+                                onChange={(e) =>
+                                  setBlocks(
+                                    blocks.map((blk) =>
+                                      blk.id === b.id
+                                        ? {
+                                            ...blk,
+                                            questions: blk.questions.map((qq, i) =>
+                                              i === qIdx
+                                                ? {
+                                                    ...qq,
+                                                    options: qq.options.map((oo, oi) =>
+                                                      oi === oIdx ? e.target.value : oo
+                                                    ),
+                                                  }
+                                                : qq
+                                            ),
+                                          }
+                                        : blk
+                                    )
+                                  )
+                                }
+                                className="flex-1 px-2 py-1 text-xs border border-border rounded"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </Card>
             ))}
           </div>
@@ -288,11 +411,35 @@ export default function HybridLessonBuilderPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => addBlock('TEXT')}
+                  onClick={() => addBlock('VIDEO')}
                   className="p-4 rounded-xl border border-border hover:border-primary hover:bg-blue-50/50 flex flex-col items-center gap-2 text-center"
                 >
                   <Video className="w-6 h-6 text-rose-600" />
                   <span className="font-bold text-slate-800">Video Embed</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addBlock('IMAGE')}
+                  className="p-4 rounded-xl border border-border hover:border-primary hover:bg-blue-50/50 flex flex-col items-center gap-2 text-center"
+                >
+                  <ImageIcon className="w-6 h-6 text-amber-600" />
+                  <span className="font-bold text-slate-800">Image Asset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addBlock('AI_AUDIO')}
+                  className="p-4 rounded-xl border border-border hover:border-primary hover:bg-blue-50/50 flex flex-col items-center gap-2 text-center"
+                >
+                  <FileText className="w-6 h-6 text-indigo-600" />
+                  <span className="font-bold text-slate-800">AI Voice Script</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addBlock('QUICK_TEST')}
+                  className="col-span-2 p-3 rounded-xl border border-border hover:border-primary hover:bg-blue-50/50 flex items-center justify-center gap-2 text-center"
+                >
+                  <CheckCircle className="w-5 h-5 text-primary" />
+                  <span className="font-bold text-slate-800">5-Question Quick Test (80% Rule)</span>
                 </button>
               </div>
             </div>

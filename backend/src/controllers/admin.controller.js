@@ -17,6 +17,18 @@ export async function listUsers(req, res, next) {
   }
 }
 
+export async function getUserById(req, res, next) {
+  try {
+    const user = await adminService.getUserById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'User not found' } });
+    }
+    return res.status(200).json({ success: true, data: user });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateUserStatus(req, res, next) {
   try {
     const { id } = req.params;
@@ -26,6 +38,7 @@ export async function updateUserStatus(req, res, next) {
     }
 
     const updated = await adminService.updateUserStatus(id, { isActive });
+    await recordAdminStatusAudit(req.user, id, isActive);
     return res.status(200).json({ success: true, message: `User status updated to ${isActive ? 'active' : 'suspended'}`, data: updated });
   } catch (err) {
     next(err);
@@ -48,4 +61,41 @@ export async function getStats(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+import { listAuditLogs, recordAuditEvent } from '../services/audit.service.js';
+
+export async function getActivityLogs(req, res, next) {
+  try {
+    const result = await listAuditLogs({
+      category: sanitizeQueryString(req.query.category),
+      search: sanitizeQueryString(req.query.search),
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 25,
+    });
+    return res.status(200).json({ success: true, data: result.logs, meta: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getReports(req, res, next) {
+  try {
+    const reports = await adminService.getReportsAnalytics();
+    return res.status(200).json({ success: true, data: reports });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function recordAdminStatusAudit(actor, targetId, isActive) {
+  return recordAuditEvent({
+    actorId: actor?.id || null,
+    actorRole: actor?.role || 'ADMIN',
+    action: isActive ? 'USER_ACTIVATED' : 'USER_SUSPENDED',
+    category: 'USER_GOVERNANCE',
+    targetType: 'User',
+    targetId,
+    metadata: { isActive },
+  });
 }

@@ -169,6 +169,18 @@ export async function getCourseById(courseId, { user = null, includeContent = fa
     // Process lessons
     const sanitizedLessons = (chapter.lessons || []).map((lesson) => {
       if (includeContent && canAccessContent) {
+        if (!isPrivileged && lesson.content && Array.isArray(lesson.content.blocks)) {
+          const safeBlocks = lesson.content.blocks.map((b) => {
+            if (String(b.type || '').toUpperCase() === 'QUICK_TEST' && Array.isArray(b.questions)) {
+              return {
+                ...b,
+                questions: b.questions.map(({ correctAnswer: _ca, correctOptionIndex: _coi, explanation: _exp, ...safeQ }) => safeQ),
+              };
+            }
+            return b;
+          });
+          return { ...lesson, content: { ...lesson.content, blocks: safeBlocks } };
+        }
         return lesson;
       }
       // If content not requested or access denied, strip content payload
@@ -269,7 +281,22 @@ export async function addChapter(courseId, instructorId, chapterData) {
   return chapter;
 }
 
+function validateQuickTestContent(content) {
+  const blocks = Array.isArray(content?.blocks) ? content.blocks : [];
+  for (const b of blocks) {
+    if (String(b.type || '').toUpperCase() === 'QUICK_TEST') {
+      if (!Array.isArray(b.questions) || b.questions.length !== 5) {
+        const err = new Error('INVALID_QUICK_TEST: Quick Test block must contain exactly 5 questions');
+        err.statusCode = 400;
+        err.code = 'INVALID_QUICK_TEST';
+        throw err;
+      }
+    }
+  }
+}
+
 export async function addLesson(chapterId, instructorId, lessonData) {
+  validateQuickTestContent(lessonData.content);
   const chapter = await prisma.chapter.findUnique({
     where: { id: chapterId },
     include: { course: true },
@@ -348,6 +375,9 @@ export async function updateChapter(chapterId, instructorId, chapterData, isAdmi
 }
 
 export async function updateLesson(lessonId, instructorId, lessonData, isAdmin = false) {
+  if (lessonData.content) {
+    validateQuickTestContent(lessonData.content);
+  }
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
     include: { chapter: { include: { course: true } } },

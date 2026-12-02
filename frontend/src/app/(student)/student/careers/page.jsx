@@ -49,14 +49,19 @@ export default function StudentCareersPage() {
     async function loadCareers() {
       setLoading(true);
       try {
-        const [oppsRes, appsRes] = await Promise.all([
+        const [oppsRes, appsRes, savedRes] = await Promise.all([
           careerApi.getOpportunities({
             search: searchQuery.trim() || undefined,
             type: selectedType !== 'All Types' ? selectedType : undefined,
             workplaceType: selectedWorkplace !== 'All Workplaces' ? selectedWorkplace : undefined,
           }),
           careerApi.getMyApplications().catch(() => ({ data: [] })),
+          careerApi.getSavedOpportunities().catch(() => ({ data: [] })),
         ]);
+
+        if (Array.isArray(savedRes?.data)) {
+          setSavedIds(savedRes.data.map((s) => s.opportunityId));
+        }
 
         if (oppsRes?.data?.opportunities) {
           setOpportunities(oppsRes.data.opportunities);
@@ -81,10 +86,19 @@ export default function StudentCareersPage() {
     loadCareers();
   }, [searchQuery, selectedType, selectedWorkplace]);
 
-  const toggleSave = (id) => {
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const toggleSave = async (id) => {
+    const isSaved = savedIds.includes(id);
+    setSavedIds((prev) => (isSaved ? prev.filter((item) => item !== id) : [...prev, id]));
+    try {
+      if (isSaved) {
+        await careerApi.unsaveOpportunity(id);
+      } else {
+        await careerApi.saveOpportunity(id);
+      }
+    } catch {
+      // Revert on failure
+      setSavedIds((prev) => (isSaved ? [...prev, id] : prev.filter((item) => item !== id)));
+    }
   };
 
   return (

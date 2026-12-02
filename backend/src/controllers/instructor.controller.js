@@ -5,6 +5,7 @@ import {
   hashCryptoToken,
 } from '../utils/security.js';
 import { signAccessToken, signRefreshToken } from '../utils/jwt.js';
+import { recordAuditEvent } from '../services/audit.service.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -53,6 +54,16 @@ export async function inviteInstructor(req, res, next) {
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[DEV NOTICE] Instructor invitation generated for ${email}: token = ${rawToken}`);
     }
+
+    await recordAuditEvent({
+      actorId: req.user?.id || null,
+      actorRole: req.user?.role || 'ADMIN',
+      action: 'INSTRUCTOR_INVITED',
+      category: 'USER_GOVERNANCE',
+      targetType: 'AdminInvitation',
+      targetId: invitation.id,
+      metadata: { invitedEmail: invitation.email },
+    });
 
     res.status(201).json({
       success: true,
@@ -129,28 +140,32 @@ export async function acceptInstructorInvite(req, res, next) {
     const passwordHash = await hashPassword(password);
 
     // Atomic creation of instructor user and mark invitation accepted
-    const user = await prisma.user.create({
-      data: {
-        email: (invite.email || '').trim().toLowerCase(),
-        passwordHash,
-        role: 'INSTRUCTOR',
-        isVerified: true,
-        invitedByAdminId: invite.createdById,
-        profile: {
-          create: {
-            firstName,
-            lastName,
-            expertise: expertise || [],
-            experience: experience || '',
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: (invite.email || '').trim().toLowerCase(),
+          passwordHash,
+          role: 'INSTRUCTOR',
+          isVerified: true,
+          invitedByAdminId: invite.createdById,
+          profile: {
+            create: {
+              firstName,
+              lastName,
+              expertise: expertise || [],
+              experience: experience || '',
+            },
           },
         },
-      },
-      include: { profile: true },
-    });
+        include: { profile: true },
+      });
 
-    await prisma.adminInvitation.update({
-      where: { id: invite.id },
-      data: { isAccepted: true },
+      await tx.adminInvitation.update({
+        where: { id: invite.id },
+        data: { isAccepted: true },
+      });
+
+      return created;
     });
 
     const accessToken = signAccessToken({
@@ -174,6 +189,16 @@ export async function acceptInstructorInvite(req, res, next) {
 
     res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
     res.cookie('accessToken', accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
+
+    await recordAuditEvent({
+      actorId: user.id,
+      actorRole: 'INSTRUCTOR',
+      action: 'INSTRUCTOR_INVITATION_ACCEPTED',
+      category: 'USER_GOVERNANCE',
+      targetType: 'AdminInvitation',
+      targetId: invite.id,
+      metadata: { email: user.email },
+    });
 
     res.status(201).json({
       success: true,
@@ -238,6 +263,15 @@ export async function revokeInstructor(req, res, next) {
     await prisma.refreshToken.updateMany({
       where: { userId: instructorId },
       data: { revoked: true },
+    });
+
+    await recordAuditEvent({
+      actorId: req.user?.id || null,
+      actorRole: req.user?.role || 'ADMIN',
+      action: 'INSTRUCTOR_REVOKED',
+      category: 'USER_GOVERNANCE',
+      targetType: 'User',
+      targetId: instructorId,
     });
 
     res.status(200).json({

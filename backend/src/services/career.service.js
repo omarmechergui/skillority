@@ -52,18 +52,6 @@ async function sendNotification({ userId, title, message, type = 'RECRUITMENT', 
  * Seeds initial catalog automatically if database has 0 career paths.
  */
 export async function listCareerPaths({ category, difficulty, search, page = 1, limit = 20 } = {}) {
-  const count = await prisma.careerPath.count();
-  if (count === 0) {
-    // Seed default career paths into MongoDB
-    for (const p of INITIAL_CAREER_PATHS) {
-      try {
-        await prisma.careerPath.create({ data: p });
-      } catch (e) {
-        // Ignore duplicate slug races
-      }
-    }
-  }
-
   const where = { isActive: true };
   if (category && category !== 'ALL' && category !== 'undefined' && category !== 'null') {
     where.category = category;

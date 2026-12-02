@@ -1,119 +1,153 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { adminNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import { ArrowLeft, AlertTriangle, ShieldCheck, Check } from 'lucide-react';
+import { adminApi } from '@/lib/api';
+import { ArrowLeft, ShieldAlert, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
-export default function UserAccountManagePage({ params }) {
-  const router = useRouter();
-  const [user] = useState(null);
-  const [status, setStatus] = useState('ACTIVE');
-  const [reason, setReason] = useState('');
-  const [updated, setUpdated] = useState(false);
+export default function AdminManageUserPage() {
+  const params = useParams();
+  const userId = params?.id || '';
 
-  if (!user) {
-    return (
-      <DashboardShell roleTitle="Platform Admin" navItems={adminNav}>
-        <div className="space-y-6 max-w-3xl mx-auto py-12 text-center">
-          <Card className="p-8 text-center space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">User Not Found</h2>
-            <p className="text-sm text-slate-500">The requested user account could not be found or has not been loaded.</p>
-            <Link href="/admin/users">
-              <Button variant="outline" className="text-xs">Back to Users</Button>
-            </Link>
-          </Card>
-        </div>
-      </DashboardShell>
-    );
-  }
+  const [user, setUser] = useState(null);
+  const [targetActive, setTargetActive] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  const handleUpdateStatus = (newStatus) => {
-    setStatus(newStatus);
-    setUpdated(true);
-    setTimeout(() => setUpdated(false), 3000);
+  const loadUser = useCallback(async () => {
+    if (!userId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await adminApi.getUserById(userId);
+      if (res.error || !res.data) throw new Error(res.error?.message || 'User not found');
+      setUser(res.data);
+      setTargetActive(Boolean(res.data.isActive));
+    } catch (err) {
+      setError(err.message || 'Failed to load user.');
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
+
+  const handleApplyStatus = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await adminApi.updateUserStatus(userId, targetActive);
+      if (res.error) throw new Error(res.error.message || 'Failed to update status');
+      setUser((prev) => (prev ? { ...prev, isActive: targetActive } : prev));
+      setSuccess(
+        targetActive
+          ? 'User account activated.'
+          : 'User account suspended and all active JWT sessions revoked.'
+      );
+    } catch (err) {
+      setError(err.message || 'Could not update user status.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <DashboardShell roleTitle="Platform Admin" navItems={adminNav}>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Link href={`/admin/users/${user.id}`}>
-            <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div>
-            <Badge variant="primary" className="text-[10px]">User Account Moderation</Badge>
-            <h1 className="text-2xl font-bold text-slate-900">{user.name}</h1>
-          </div>
-        </div>
+    <DashboardShell role="ADMIN" navItems={adminNav}>
+      <div className="max-w-3xl mx-auto space-y-6">
+        <Link
+          href={`/admin/users/${userId}`}
+          className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to User Overview
+        </Link>
 
-        {updated && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600" />
-            User account status updated to {status}!
-          </div>
-        )}
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <ShieldAlert className="w-6 h-6 text-primary" />
+          User Account Governance
+        </h1>
 
-        <Card className="p-6 space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Status Governance</h2>
-          <div className="p-4 bg-slate-50 border border-border rounded-xl space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Current Status:</span>
-              <Badge variant={status === 'ACTIVE' ? 'success' : 'danger'}>{status}</Badge>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Account Role:</span>
-              <span className="font-bold text-slate-800">{user.role}</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 pt-2">
-            <label className="text-xs font-semibold text-slate-700">Audit / Moderation Reason</label>
-            <textarea
-              rows={3}
-              placeholder="State justification for suspension, unsuspend, or privilege update..."
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-border p-3 text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-3 border-t border-border">
-            {status !== 'ACTIVE' ? (
-              <Button
-                onClick={() => handleUpdateStatus('ACTIVE')}
-                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                Reactivate Account
-              </Button>
-            ) : (
-              <Button
-                onClick={() => handleUpdateStatus('SUSPENDED')}
-                variant="outline"
-                className="text-xs text-rose-600 border-rose-300 hover:bg-rose-50"
-              >
-                Suspend User Account
-              </Button>
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </Card>
+        ) : (
+          <Card className="p-6 space-y-5">
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            {success && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{success}</span>
+              </div>
             )}
 
-            <Button
-              onClick={() => handleUpdateStatus('BANNED')}
-              variant="outline"
-              className="text-xs text-slate-700 border-slate-300 hover:bg-slate-100"
-            >
-              Permanent Ban
-            </Button>
-          </div>
-        </Card>
+            {user && (
+              <>
+                <div className="flex items-center justify-between pb-4 border-b border-border">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{user.email}</p>
+                    <p className="text-xs text-slate-500">Role: {user.role}</p>
+                  </div>
+                  <Badge variant={user.isActive ? 'success' : 'danger'}>
+                    Current: {user.isActive ? 'Active' : 'Suspended'}
+                  </Badge>
+                </div>
+
+                <form onSubmit={handleApplyStatus} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50">
+                      <input
+                        type="radio"
+                        name="status"
+                        checked={targetActive === true}
+                        onChange={() => setTargetActive(true)}
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">Active</p>
+                        <p className="text-[11px] text-slate-500">Allow normal authentication and platform access.</p>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-2.5 p-3 rounded-lg border border-rose-200 cursor-pointer hover:bg-rose-50/40">
+                      <input
+                        type="radio"
+                        name="status"
+                        checked={targetActive === false}
+                        onChange={() => setTargetActive(false)}
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-rose-900">Suspend Account</p>
+                        <p className="text-[11px] text-rose-600">
+                          Immediately blocks login and increments tokenVersion to revoke all active JWT sessions.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+
+                  <Button type="submit" disabled={saving} className="text-xs">
+                    {saving ? 'Applying...' : 'Apply Status Modification'}
+                  </Button>
+                </form>
+              </>
+            )}
+          </Card>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

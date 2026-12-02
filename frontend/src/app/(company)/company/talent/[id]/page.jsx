@@ -1,195 +1,144 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { useParams } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { companyNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import {
-  ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
-  Award,
-  Flame,
-  Coins,
-  MapPin,
-  Calendar,
-  MessageSquare,
-  FileCheck,
-  CheckCircle,
-  ExternalLink,
-} from 'lucide-react';
+import { careerApi } from '@/lib/api';
+import { ArrowLeft, Bookmark, Award, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
-export default function StudentTalentProfilePage({ params }) {
-  const [candidate] = useState(null);
-  const [isSaved, setIsSaved] = useState(false);
+export default function CompanyTalentProfilePage() {
+  const params = useParams();
+  const studentId = params?.id || '';
 
-  if (!candidate) {
-    return (
-      <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-        <div className="space-y-6 max-w-5xl mx-auto py-12 text-center">
-          <Card className="p-8 text-center space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Candidate Not Found</h2>
-            <p className="text-sm text-slate-500">The requested student profile could not be found or has not been loaded.</p>
-            <Link href="/company/talent">
-              <Button variant="outline" className="text-xs">Back to Talent Discovery</Button>
-            </Link>
-          </Card>
-        </div>
-      </DashboardShell>
-    );
-  }
+  const [candidate, setCandidate] = useState(null);
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [savedFeedback, setSavedFeedback] = useState('');
+  const [error, setError] = useState('');
+
+  const loadProfile = useCallback(async () => {
+    if (!studentId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await careerApi.getTalentProfile(studentId);
+      if (res.error || !res.data) throw new Error(res.error?.message || 'Candidate not found');
+      setCandidate(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to load candidate profile.');
+    } finally {
+      setLoading(false);
+    }
+  }, [studentId]);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
+
+  const handleSaveCandidate = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setSavedFeedback('');
+    try {
+      await careerApi.saveCandidate(studentId, note.trim() || null);
+      setSavedFeedback('Candidate saved to your talent shortlist.');
+    } catch (err) {
+      setError(err.message || 'Could not save candidate.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const p = candidate?.profile || {};
+  const name = `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Candidate';
 
   return (
-    <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-      <div className="space-y-8 max-w-5xl mx-auto">
-        {/* Navigation & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/company/talent">
-              <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <Badge variant="primary" className="text-[10px]">Verified Candidate</Badge>
-                <Badge variant="success" className="text-[10px]">{candidate.matchScore}% Match</Badge>
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900">{candidate.name}</h1>
-            </div>
-          </div>
+    <DashboardShell role="COMPANY" navItems={companyNav}>
+      <div className="max-w-4xl mx-auto space-y-6">
+        <Link href="/company/talent" className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5">
+          <ArrowLeft className="w-4 h-4" /> Back to Talent Discovery
+        </Link>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setIsSaved(!isSaved)}
-              className="p-2 border border-border rounded-lg text-slate-500 hover:text-amber-500 hover:bg-slate-50"
-            >
-              {isSaved ? <BookmarkCheck className="w-5 h-5 text-amber-500 fill-amber-500" /> : <Bookmark className="w-5 h-5" />}
-            </button>
-            <Link href={`/company/talent/${candidate.id}/evaluate`}>
-              <Button variant="outline" className="text-xs font-semibold flex items-center gap-1.5">
-                <FileCheck className="w-4 h-4" />
-                Evaluate
-              </Button>
-            </Link>
-            <Link href="/company/messages">
-              <Button className="text-xs font-semibold flex items-center gap-1.5">
-                <MessageSquare className="w-4 h-4" />
-                Contact Candidate
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* Profile Hero Header */}
-        <Card className="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6">
-          <div className="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary/20 shrink-0">
-            <Image
-              src={candidate.avatar}
-              alt={candidate.name}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          </div>
-
-          <div className="space-y-1.5 flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-extrabold text-slate-900">{candidate.name}</h2>
-              <span className="p-0.5 rounded-full bg-blue-500 text-white">
-                <CheckCircle className="w-3.5 h-3.5 fill-blue-500 text-white" />
-              </span>
-            </div>
-            <p className="text-sm font-medium text-slate-600">{candidate.title}</p>
-            <p className="text-xs text-slate-500">{candidate.location} · {candidate.education}</p>
-
-            <div className="flex flex-wrap gap-4 pt-2 text-xs">
-              <div className="flex items-center gap-1.5 text-orange-600 font-semibold">
-                <Flame className="w-4 h-4 fill-orange-500" />
-                {candidate.studyStreak}-Day Learning Streak
-              </div>
-              <div className="flex items-center gap-1.5 text-amber-600 font-semibold">
-                <Coins className="w-4 h-4 fill-amber-500" />
-                {candidate.coinsEarned} Platform Coins Earned
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* Detailed Sections */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="md:col-span-2 p-6 space-y-6">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Certified Skills</h3>
-              <p className="text-xs text-slate-500">Skills certified through course completions and assessments</p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {candidate.skills.map((s) => (
-                <span key={s} className="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-lg border border-blue-100">
-                  {s}
-                </span>
-              ))}
-            </div>
-
-            <div className="pt-4 border-t border-border space-y-3">
-              <h3 className="text-base font-bold text-slate-900">Verified Platform Credentials</h3>
-              {candidate.verifiedCertificates.map((cert) => (
-                <div key={cert.name} className="p-3.5 bg-slate-50 border border-border rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-emerald-100 text-emerald-700">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-slate-900">{cert.name}</h4>
-                      <p className="text-[11px] text-slate-500">Issued by {cert.issuer} · {cert.issued}</p>
-                    </div>
-                  </div>
-                  <Badge variant="success" className="text-[10px]">Verified</Badge>
-                </div>
-              ))}
-            </div>
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </Card>
-
-          <Card className="p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Candidate Evaluation</h3>
-            {candidate.evaluation ? (
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Technical Score:</span>
-                  <span className="font-bold text-slate-900">{candidate.evaluation.technicalScore}/100</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Communication:</span>
-                  <span className="font-bold text-slate-900">{candidate.evaluation.communicationScore}/100</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Problem Solving:</span>
-                  <span className="font-bold text-slate-900">{candidate.evaluation.problemSolvingScore}/100</span>
-                </div>
-                <div className="pt-2 border-t border-border text-[11px] text-slate-600 italic">
-                  &ldquo;{candidate.evaluation.notes}&rdquo;
-                </div>
-                <p className="text-[10px] text-slate-400">Evaluated by: {candidate.evaluation.evaluator}</p>
-              </div>
-            ) : (
-              <div className="text-center py-6 space-y-2 text-slate-400">
-                <FileCheck className="w-8 h-8 mx-auto text-slate-300" />
-                <p className="text-xs">No evaluation scorecard submitted yet.</p>
-                <Link href={`/company/talent/${candidate.id}/evaluate`}>
-                  <Button variant="outline" className="text-xs mt-2">
-                    Submit Scorecard
-                  </Button>
-                </Link>
-              </div>
-            )}
+        ) : error ? (
+          <Card className="p-6 border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </Card>
-        </div>
+        ) : candidate && (
+          <div className="space-y-6">
+            <Card className="p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900">{name}</h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {p.major || 'Learner'}{p.university ? ` · ${p.university}` : ''}{p.graduationYear ? ` · Class of ${p.graduationYear}` : ''}
+                  </p>
+                </div>
+                <Badge variant="primary">
+                  {candidate._count?.certificates ?? 0} Verified Credential(s)
+                </Badge>
+              </div>
+              {p.bio && <p className="text-sm text-slate-700">{p.bio}</p>}
+              {Array.isArray(p.skills) && p.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {p.skills.map((s) => (
+                    <Badge key={s} variant="outline" className="text-xs">{s}</Badge>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-6 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-500" /> Verified Certificates
+              </h2>
+              {(!candidate.certificates || candidate.certificates.length === 0) ? (
+                <p className="text-xs text-slate-500">No certificates issued yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {candidate.certificates.map((cert) => (
+                    <div key={cert.id} className="p-3 bg-slate-50 rounded-lg border border-border flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-900">{cert.course?.title}</span>
+                      <span className="font-mono text-slate-500">{cert.credentialId}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-6 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Save to Shortlist & Private Recruiter Note</h2>
+              {savedFeedback && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{savedFeedback}</span>
+                </div>
+              )}
+              <form onSubmit={handleSaveCandidate} className="space-y-3">
+                <textarea
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Optional private team note about this candidate..."
+                  className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+                />
+                <Button type="submit" size="sm" disabled={saving} className="text-xs">
+                  <Bookmark className="w-3.5 h-3.5 mr-1.5" /> {saving ? 'Saving...' : 'Save Candidate & Note'}
+                </Button>
+              </form>
+            </Card>
+          </div>
+        )}
       </div>
     </DashboardShell>
   );

@@ -101,7 +101,8 @@ export async function submitChapterQuiz(userId, chapterId, answers) {
   });
 
   const score = Math.round((correctCount / questions.length) * 100);
-  const passed = score >= (quiz.passingScore || 70);
+  const passingScore = Math.max(80, Number(quiz.passingScore) || 80);
+  const passed = score >= passingScore;
 
   // Record attempt & reward atomically inside transaction to prevent TOCTOU double-rewards
   return prisma.$transaction(async (tx) => {
@@ -147,7 +148,7 @@ export async function submitChapterQuiz(userId, chapterId, answers) {
       });
     }
 
-    return { attempt, score, passed, coinsAwarded: coinsReward, review };
+    return { attempt, score, passed, passingScore, coinsAwarded: coinsReward, review };
   });
 }
 
@@ -158,12 +159,15 @@ export async function submitFinalAssessment(userId, courseId, answers) {
   });
   if (!course) throw new Error('COURSE_NOT_FOUND');
 
-  // Verify enrollment
+  // Verify enrollment and 100% course lesson completion
   const enrollment = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
   });
   if (!enrollment) {
     throw new Error('NOT_ENROLLED: You must be enrolled in the course to take the final assessment');
+  }
+  if ((enrollment.progressPercent ?? 0) < 100) {
+    throw new Error('COURSE_INCOMPLETE: You must complete 100% of lessons before taking the final assessment');
   }
 
   const assessment = course.finalAssessment;
@@ -182,7 +186,8 @@ export async function submitFinalAssessment(userId, courseId, answers) {
   });
 
   const score = Math.round((correctCount / questions.length) * 100);
-  const passed = score >= (assessment.passingScore || 75);
+  const passingScore = Math.max(80, Number(assessment.passingScore) || 80);
+  const passed = score >= passingScore;
 
   return prisma.$transaction(async (tx) => {
     let cert = null;
@@ -222,7 +227,7 @@ export async function submitFinalAssessment(userId, courseId, answers) {
       },
     });
 
-    return { attempt, score, passed, certificate: cert };
+    return { attempt, score, passed, passingScore, certificate: cert };
   });
 }
 
@@ -316,4 +321,72 @@ export async function verifyCertificateByCredential(credentialId) {
   }
 
   return cert;
+}
+
+export async function submitLessonQuickTest(userId, lessonId, answers) {
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId },
+    include: { chapter: true },
+  });
+  if (!lesson || !lesson.chapter) throw new Error('LESSON_NOT_FOUND');
+
+  const enrollment = await prisma.enrollment.findUnique({
+    where: { userId_courseId: { userId, courseId: lesson.chapter.courseId } },
+  });
+  if (!enrollment) {
+    throw new Error('NOT_ENROLLED: You must be enrolled in the course to take lesson quick tests');
+  }
+
+  const isFreeChapter = lesson.chapter.order <= 5 || lesson.chapter.isFree === true;
+  const isUnlocked = enrollment.unlockedChapterIds.includes(lesson.chapterId);
+  if (!isFreeChapter && !isUnlocked) {
+    throw new Error('CHAPTER_LOCKED_REQUIRES_COINS');
+  }
+
+  const blocks = Array.isArray(lesson.content?.blocks) ? lesson.content.blocks : [];
+  const quickTestBlock = blocks.find((b) => String(b.type || '').toUpperCase() === 'QUICK_TEST');
+  const questions = Array.isArray(quickTestBlock?.questions)
+    ? quickTestBlock.questions
+    : (Array.isArray(lesson.content?.quickTest?.questions) ? lesson.content.quickTest.questions : []);
+
+  if (questions.length !== 5) {
+    throw new Error('INVALID_QUICK_TEST: Lesson quick test must contain exactly 5 questions');
+  }
+
+  let correctCount = 0;
+  const review = questions.map((q, idx) => {
+    const key = (q.id !== undefined && q.id !== null) ? q.id : idx;
+    const selected = answers ? (answers[key] !== undefined ? answers[key] : answers[idx]) : undefined;
+    const isCorrect = isQuestionAnswerCorrect(q, selected);
+    if (isCorrect) correctCount++;
+
+    const expectedIdx = q.correctOptionIndex !== undefined
+      ? Number(q.correctOptionIndex)
+      : (typeof q.correctAnswer === 'number' ? q.correctAnswer : -1);
+    const correctAnswerText = typeof q.correctAnswer === 'string'
+      ? q.correctAnswer
+      : (Array.isArray(q.options) && expectedIdx >= 0 ? q.options[expectedIdx] : null);
+
+    return {
+      questionId: key,
+      question: q.question || q.prompt || `Question ${idx + 1}`,
+      isCorrect,
+      correctOptionIndex: expectedIdx >= 0 ? expectedIdx : undefined,
+      correctAnswerText,
+      explanation: q.explanation || null,
+    };
+  });
+
+  const score = Math.round((correctCount / questions.length) * 100);
+  const passingScore = 80;
+  const passed = score >= passingScore;
+
+  return {
+    score,
+    passed,
+    passingScore,
+    correctCount,
+    totalQuestions: questions.length,
+    review,
+  };
 }

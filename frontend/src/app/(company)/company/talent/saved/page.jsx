@@ -1,105 +1,106 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { companyNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import {
-  BookmarkCheck,
-  ArrowLeft,
-  Users,
-  Trash2,
-  Eye,
-  FileCheck,
-} from 'lucide-react';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { careerApi } from '@/lib/api';
+import { Bookmark, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 
 export default function SavedCandidatesPage() {
-  const [candidates, setCandidates] = useState([]);
+  const [saved, setSaved] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const removeSaved = (id) => {
-    setCandidates((prev) => prev.filter((c) => c.id !== id));
+  const loadSaved = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await careerApi.getSavedCandidates();
+      setSaved(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setError(err.message || 'Failed to load saved candidates.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSaved();
+  }, [loadSaved]);
+
+  const handleRemove = async (studentId) => {
+    try {
+      await careerApi.unsaveCandidate(studentId);
+      setSaved((prev) => prev.filter((item) => item.studentId !== studentId));
+    } catch {
+      // ignore
+    }
   };
 
   return (
-    <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-      <div className="space-y-8 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-xl border border-border shadow-sm">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">Shortlist</span>
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Saved Candidates
-            </h1>
-            <p className="text-sm text-slate-500 max-w-xl">
-              Candidates bookmarked for future roles, outreach campaigns, and recruiter pipeline sourcing.
-            </p>
-          </div>
+    <DashboardShell role="COMPANY" navItems={companyNav}>
+      <div className="max-w-5xl mx-auto space-y-6">
+        <Link href="/company/talent" className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5">
+          <ArrowLeft className="w-4 h-4" /> Back to Talent Discovery
+        </Link>
 
-          <Link href="/company/talent">
-            <Button variant="outline" className="text-xs font-semibold flex items-center gap-1.5">
-              <Users className="w-4 h-4" />
-              Discover More Candidates
-            </Button>
-          </Link>
-        </div>
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Bookmark className="w-6 h-6 text-primary" />
+          Saved Candidates ({saved.length})
+        </h1>
 
-        {/* List */}
-        {candidates.length === 0 ? (
-          <Card className="p-12 text-center space-y-3">
-            <BookmarkCheck className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-800">No saved candidates</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              You have not bookmarked any candidates yet. Browse Talent Discovery to shortlist profiles.
-            </p>
+        {error && (
+          <Card className="p-4 border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </Card>
-        ) : (
-          <div className="space-y-3">
-            {candidates.map((c) => (
-              <Card key={c.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-border">
-                    <Image
-                      src={c.avatar}
-                      alt={c.name}
-                      fill
-                      className="object-cover"
-                      unoptimized
-                    />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">{c.name}</h3>
-                    <p className="text-xs text-slate-500">{c.title}</p>
-                    <p className="text-[11px] text-slate-400 pt-0.5">{c.location} · {c.education}</p>
-                  </div>
-                </div>
+        )}
 
-                <div className="flex items-center gap-3">
-                  <Badge variant="success" className="text-[10px]">
-                    {c.matchScore}% Match
-                  </Badge>
-                  <Link href={`/company/talent/${c.id}`}>
-                    <Button variant="outline" className="text-xs font-semibold flex items-center gap-1">
-                      <Eye className="w-3.5 h-3.5" />
-                      View Profile
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </Card>
+        ) : saved.length === 0 ? (
+          <EmptyState
+            icon={Bookmark}
+            title="No saved candidates"
+            description="Bookmark candidates in Talent Discovery to build your shortlist."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {saved.map((item) => {
+              const p = item.student?.profile || {};
+              const name = `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Student';
+              return (
+                <Card key={item.id} className="p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <h2 className="text-sm font-bold text-slate-900">{name}</h2>
+                    <p className="text-xs text-slate-500">
+                      {p.major || 'Learner'}{p.university ? ` · ${p.university}` : ''}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {(p.skills || []).slice(0, 5).map((s) => (
+                        <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
+                      ))}
+                    </div>
+                    {item.note && <p className="text-xs text-slate-600 italic">Note: {item.note}</p>}
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-border">
+                    <Link href={`/company/talent/${item.studentId}`}>
+                      <Button variant="outline" size="sm" className="text-xs">View Profile</Button>
+                    </Link>
+                    <Button variant="ghost" size="sm" onClick={() => handleRemove(item.studentId)} className="text-xs text-rose-600">
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove
                     </Button>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => removeSaved(c.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </Card>
-            ))}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

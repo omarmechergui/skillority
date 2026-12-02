@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.middleware.js';
+import { requireAuth, requireVerified } from '../middleware/auth.middleware.js';
 import {
   getConversations,
   getMessages,
@@ -14,7 +14,7 @@ const router = Router();
 // One-to-one Conversations & Messages
 router.get('/conversations', requireAuth, getConversations);
 router.get('/conversations/:conversationId', requireAuth, getMessages);
-router.post('/conversations/:conversationId', requireAuth, sendMessage);
+router.post('/conversations/:conversationId', requireAuth, requireVerified, sendMessage);
 
 // Notifications stream
 router.get('/notifications', requireAuth, getNotifications);

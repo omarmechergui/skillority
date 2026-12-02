@@ -1,76 +1,130 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useCallback } from 'react';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { adminNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
 import Badge from '@/components/ui/Badge';
+import { profileApi } from '@/lib/api/profiles';
 import { useAuth } from '@/lib/auth';
-import { ShieldCheck, Mail, Calendar, Key } from 'lucide-react';
+import { ShieldCheck, Save, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
-export default function AdminPersonalProfilePage() {
-  const { user } = useAuth();
-  const profile = {
-    name: user?.profile ? `${user.profile.firstName || ''} ${user.profile.lastName || ''}`.trim() || user.email : user?.email || 'Platform Administrator',
-    email: user?.email || '',
-    role: 'Platform Superadministrator',
-    department: 'Platform Governance & Accreditation',
-    joinedDate: user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A',
-    avatar: user?.profile?.avatarUrl || null,
+export default function AdminProfilePage() {
+  const { user, refreshUser, loading: authLoading } = useAuth();
+  const [form, setForm] = useState({ firstName: '', lastName: '', bio: '' });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await profileApi.getMyProfile();
+      const p = res.data?.profile || res.data || user?.profile;
+      if (p) {
+        setForm({
+          firstName: p.firstName || '',
+          lastName: p.lastName || '',
+          bio: p.bio || '',
+        });
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!authLoading) loadProfile();
+  }, [authLoading, loadProfile]);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await profileApi.updateMyProfile(form);
+      if (res.error) throw new Error(res.error.message || 'Failed to update profile');
+      await refreshUser().catch(() => null);
+      setSuccess('Admin profile updated successfully.');
+    } catch (err) {
+      setError(err.message || 'Could not update profile.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <DashboardShell roleTitle="Platform Admin" navItems={adminNav}>
-      <div className="space-y-8 max-w-4xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-xl border border-border shadow-sm">
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+    <DashboardShell role="ADMIN" navItems={adminNav}>
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-6 h-6 text-primary" />
               Admin Personal Profile
             </h1>
-            <p className="text-sm text-slate-500 max-w-xl">
-              Superadministrator credentials, authorization keys, and accreditation oversight authority.
-            </p>
+            <p className="text-xs text-slate-500 mt-1">{user?.email}</p>
           </div>
+          <Badge variant="primary">ADMIN</Badge>
         </div>
 
-        <Card className="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6">
-          <div className="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-rose-500/20 bg-slate-100 flex items-center justify-center shrink-0">
-            {profile.avatar ? (
-              <Image
-                src={profile.avatar}
-                alt={profile.name}
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            ) : (
-              <ShieldCheck className="w-8 h-8 text-rose-600" />
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </Card>
+        ) : (
+          <Card className="p-6 space-y-4">
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
             )}
-          </div>
-
-          <div className="space-y-1.5 flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900">{profile.name}</h2>
-              <Badge variant="primary" className="text-[10px] bg-rose-600 text-white">Superadmin</Badge>
-            </div>
-            <p className="text-xs font-semibold text-slate-600">{profile.role}</p>
-            <p className="text-xs text-slate-400">{profile.department}</p>
-
-            <div className="flex flex-wrap gap-4 text-xs text-slate-500 pt-2 border-t border-border">
-              <span className="flex items-center gap-1">
-                <Mail className="w-3.5 h-3.5" />
-                {profile.email}
-              </span>
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
-                Admin since {profile.joinedDate}
-              </span>
-            </div>
-          </div>
-        </Card>
+            {success && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{success}</span>
+              </div>
+            )}
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="First Name"
+                  id="firstName"
+                  required
+                  value={form.firstName}
+                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                />
+                <Input
+                  label="Last Name"
+                  id="lastName"
+                  required
+                  value={form.lastName}
+                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Role Summary / Bio</label>
+                <textarea
+                  rows={3}
+                  value={form.bio}
+                  onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-border rounded-lg"
+                />
+              </div>
+              <Button type="submit" disabled={saving} className="text-xs">
+                <Save className="w-4 h-4 mr-1.5" />
+                {saving ? 'Saving...' : 'Save Profile Changes'}
+              </Button>
+            </form>
+          </Card>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

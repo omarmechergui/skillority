@@ -81,22 +81,24 @@ export async function createPost(authorId, data) {
 }
 
 export async function togglePostLike(postId, userId) {
-  const post = await prisma.communityPost.findUnique({ where: { id: postId } });
-  if (!post) throw new Error('POST_NOT_FOUND');
+  return prisma.$transaction(async (tx) => {
+    const post = await tx.communityPost.findUnique({ where: { id: postId } });
+    if (!post) throw new Error('POST_NOT_FOUND');
 
-  const likedByIds = post.likedByIds || [];
-  const alreadyLiked = likedByIds.includes(userId);
+    const likedByIds = post.likedByIds || [];
+    const alreadyLiked = likedByIds.includes(userId);
 
-  const updatedIds = alreadyLiked
-    ? likedByIds.filter(id => id !== userId)
-    : [...likedByIds, userId];
+    const updatedIds = alreadyLiked
+      ? likedByIds.filter((id) => id !== userId)
+      : [...likedByIds, userId];
 
-  return prisma.communityPost.update({
-    where: { id: postId },
-    data: {
-      likedByIds: updatedIds,
-      likesCount: updatedIds.length,
-    },
+    return tx.communityPost.update({
+      where: { id: postId },
+      data: {
+        likedByIds: updatedIds,
+        likesCount: updatedIds.length,
+      },
+    });
   });
 }
 

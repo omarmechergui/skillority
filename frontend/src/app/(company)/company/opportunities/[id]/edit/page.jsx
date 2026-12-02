@@ -1,158 +1,209 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { companyNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { Briefcase, ArrowLeft, Save } from 'lucide-react';
+import { careerApi } from '@/lib/api';
+import { ArrowLeft, Save, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
-export default function EditOpportunityPage({ params }) {
+export default function CompanyEditOpportunityPage() {
+  const params = useParams();
   const router = useRouter();
-  const [existing] = useState(null);
+  const oppId = params?.id || '';
 
-  const [formData, setFormData] = useState({
+  const [form, setForm] = useState({
     title: '',
-    department: '',
-    location: '',
-    type: 'INTERNSHIP',
-    stipend: '',
-    duration: '',
-    deadline: '',
     description: '',
+    location: '',
+    workplaceType: 'REMOTE',
+    type: 'INTERNSHIP',
     skills: '',
+    stipend: '',
+    status: 'PUBLISHED',
   });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  if (!existing) {
-    return (
-      <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-        <div className="space-y-6 max-w-4xl mx-auto py-12 text-center">
-          <Card className="p-8 text-center space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Opportunity Not Found</h2>
-            <p className="text-sm text-slate-500">The requested opportunity listing could not be found or has not been loaded.</p>
-            <Link href="/company/opportunities">
-              <Button variant="outline" className="text-xs">Back to Opportunities</Button>
-            </Link>
-          </Card>
-        </div>
-      </DashboardShell>
-    );
-  }
+  const loadOpportunity = useCallback(async () => {
+    if (!oppId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await careerApi.getOpportunity(oppId);
+      if (res.error || !res.data) throw new Error(res.error?.message || 'Opportunity not found');
+      const o = res.data;
+      setForm({
+        title: o.title || '',
+        description: o.description || '',
+        location: o.location || '',
+        workplaceType: o.workplaceType || 'REMOTE',
+        type: o.type || 'INTERNSHIP',
+        skills: Array.isArray(o.skills) ? o.skills.join(', ') : '',
+        stipend: o.stipend || '',
+        status: o.status || 'PUBLISHED',
+      });
+    } catch (err) {
+      setError(err.message || 'Failed to load opportunity.');
+    } finally {
+      setLoading(false);
+    }
+  }, [oppId]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  useEffect(() => {
+    loadOpportunity();
+  }, [loadOpportunity]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    router.push(`/company/opportunities/${params.id}`);
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const payload = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        location: form.location.trim(),
+        workplaceType: form.workplaceType,
+        type: form.type,
+        skills: form.skills.split(',').map((s) => s.trim()).filter(Boolean),
+        stipend: form.stipend.trim() || undefined,
+        status: form.status,
+      };
+      const res = await careerApi.updateOpportunity(oppId, payload);
+      if (res.error) throw new Error(res.error.message || 'Failed to update opportunity');
+      setSuccess('Opportunity updated successfully.');
+      setTimeout(() => router.push(`/company/opportunities/${oppId}`), 900);
+    } catch (err) {
+      setError(err.message || 'Failed to save changes.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Link href={`/company/opportunities/${params.id}`}>
-            <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Edit Opportunity</h1>
-            <p className="text-xs text-slate-500">Update listing details, deadline, or compensation</p>
-          </div>
-        </div>
+    <DashboardShell role="COMPANY" navItems={companyNav}>
+      <div className="max-w-3xl mx-auto space-y-6">
+        <Link
+          href={`/company/opportunities/${oppId}`}
+          className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Opportunity Details
+        </Link>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Card className="p-6 sm:p-8 space-y-5">
-            <h2 className="text-base font-bold text-slate-900">Listing Details</h2>
+        <h1 className="text-2xl font-bold text-slate-900">Edit Opportunity</h1>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Role Title</label>
-                <Input
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Department</label>
-                <Input
-                  name="department"
-                  value={formData.department}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Type</label>
-                <select
-                  name="type"
-                  value={formData.type}
-                  onChange={handleChange}
-                  className="w-full rounded-lg border border-border p-2.5 text-xs bg-white text-slate-900"
-                >
-                  <option value="Internship">Internship</option>
-                  <option value="Full-Time">Full-Time</option>
-                  <option value="Apprenticeship">Apprenticeship</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Location</label>
-                <Input
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Compensation</label>
-                <Input
-                  name="stipend"
-                  value={formData.stipend}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5 pt-2">
-              <label className="text-xs font-semibold text-slate-700">Description</label>
-              <textarea
-                name="description"
-                rows={4}
-                value={formData.description}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-border p-3 text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
-              />
-            </div>
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </Card>
+        ) : (
+          <Card className="p-6">
+            {error && (
+              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            {success && (
+              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{success}</span>
+              </div>
+            )}
 
-          <div className="flex justify-end gap-3">
-            <Link href={`/company/opportunities/${params.id}`}>
-              <Button type="button" variant="outline" className="text-xs">
-                Cancel
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label="Opportunity Title"
+                id="title"
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea
+                  rows={5}
+                  required
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Location"
+                  id="location"
+                  required
+                  value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                />
+                <Input
+                  label="Stipend / Compensation"
+                  id="stipend"
+                  value={form.stipend}
+                  onChange={(e) => setForm({ ...form, stipend: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+                  <select
+                    value={form.type}
+                    onChange={(e) => setForm({ ...form, type: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-border rounded-lg"
+                  >
+                    <option value="INTERNSHIP">Internship</option>
+                    <option value="FULL_TIME">Full-Time</option>
+                    <option value="PART_TIME">Part-Time</option>
+                    <option value="CONTRACT">Contract</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Work Mode</label>
+                  <select
+                    value={form.workplaceType}
+                    onChange={(e) => setForm({ ...form, workplaceType: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-border rounded-lg"
+                  >
+                    <option value="REMOTE">Remote</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="ONSITE">On-site</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-border rounded-lg"
+                  >
+                    <option value="PUBLISHED">Published</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="CLOSED">Closed</option>
+                  </select>
+                </div>
+              </div>
+              <Input
+                label="Required Skills (comma-separated)"
+                id="skills"
+                value={form.skills}
+                onChange={(e) => setForm({ ...form, skills: e.target.value })}
+              />
+              <Button type="submit" disabled={saving} className="text-xs">
+                <Save className="w-4 h-4 mr-1.5" />
+                {saving ? 'Saving...' : 'Save & Update Listing'}
               </Button>
-            </Link>
-            <Button type="submit" className="text-xs flex items-center gap-1.5">
-              <Save className="w-4 h-4" />
-              Save Changes
-            </Button>
-          </div>
-        </form>
+            </form>
+          </Card>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

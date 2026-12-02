@@ -94,6 +94,26 @@ export const careerApi = {
     api.get('/careers/admin/overview'),
   moderateOpportunity: (id, data) =>
     api.patch(`/careers/admin/opportunities/${id}/moderate`, data),
+
+  // --------------------------------------------------------------------------
+  // MODULE 3H: TALENT DISCOVERY & SAVED ITEMS
+  // --------------------------------------------------------------------------
+  searchTalent: (params = {}) =>
+    api.get(`/careers/talent${buildQueryString(params)}`),
+  getTalentProfile: (studentId) =>
+    api.get(`/careers/talent/${studentId}`),
+  getSavedCandidates: () =>
+    api.get('/careers/talent/saved'),
+  saveCandidate: (studentId, note = null) =>
+    api.post(`/careers/talent/saved/${studentId}`, note !== null ? { note } : {}),
+  unsaveCandidate: (studentId) =>
+    api.delete(`/careers/talent/saved/${studentId}`),
+  getSavedOpportunities: () =>
+    api.get('/careers/saved-opportunities'),
+  saveOpportunity: (opportunityId) =>
+    api.post(`/careers/saved-opportunities/${opportunityId}`, {}),
+  unsaveOpportunity: (opportunityId) =>
+    api.delete(`/careers/saved-opportunities/${opportunityId}`),
 };
 
 export default careerApi;

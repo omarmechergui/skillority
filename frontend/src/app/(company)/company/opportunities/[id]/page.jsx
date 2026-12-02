@@ -1,182 +1,134 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { useParams } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { companyNav } from '@/components/layout/navigationConfig';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import {
-  Briefcase,
-  ArrowLeft,
-  Users,
-  Edit,
-  MapPin,
-  Calendar,
-  Clock,
-  CheckCircle2,
-  ArrowRight,
-  ExternalLink,
-} from 'lucide-react';
+import { careerApi } from '@/lib/api';
+import { ArrowLeft, Edit3, Users, MapPin, Briefcase, Loader2, AlertCircle } from 'lucide-react';
 
-export default function OpportunityDetailsPage({ params }) {
-  const [opp] = useState(null);
-  const [applicants] = useState([]);
+export default function CompanyOpportunityDetailPage() {
+  const params = useParams();
+  const oppId = params?.id || '';
 
-  if (!opp) {
-    return (
-      <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-        <div className="space-y-6 max-w-7xl mx-auto py-12 text-center">
-          <Card className="p-8 text-center space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Opportunity Not Found</h2>
-            <p className="text-sm text-slate-500">The requested opportunity listing could not be found or has not been loaded.</p>
-            <Link href="/company/opportunities">
-              <Button variant="outline" className="text-xs">Back to Opportunities</Button>
-            </Link>
-          </Card>
-        </div>
-      </DashboardShell>
-    );
-  }
+  const [opp, setOpp] = useState(null);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadData = useCallback(async () => {
+    if (!oppId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const [oppRes, appsRes] = await Promise.all([
+        careerApi.getOpportunity(oppId),
+        careerApi.getCompanyApplications({ opportunityId: oppId }),
+      ]);
+      if (oppRes.error || !oppRes.data) {
+        throw new Error(oppRes.error?.message || 'Opportunity not found');
+      }
+      setOpp(oppRes.data);
+      setApplications(Array.isArray(appsRes.data) ? appsRes.data : []);
+    } catch (err) {
+      setError(err.message || 'Failed to load opportunity details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [oppId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   return (
-    <DashboardShell roleTitle="Recruiter Portal" navItems={companyNav}>
-      <div className="space-y-8 max-w-7xl mx-auto">
-        {/* Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/company/opportunities">
-              <Button variant="ghost" className="p-2 text-slate-500 hover:text-slate-900">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <Badge variant="primary" className="text-[10px]">{opp.type}</Badge>
-                <Badge variant="outline" className="text-[10px]">{opp.status}</Badge>
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900">{opp.title}</h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
+    <DashboardShell role="COMPANY" navItems={companyNav}>
+      <div className="max-w-5xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <Link href="/company/opportunities" className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5">
+            <ArrowLeft className="w-4 h-4" /> Back to Opportunities
+          </Link>
+          {opp && (
             <Link href={`/company/opportunities/${opp.id}/edit`}>
-              <Button variant="outline" className="text-xs font-semibold flex items-center gap-1.5">
-                <Edit className="w-3.5 h-3.5" />
-                Edit Listing
+              <Button size="sm" className="text-xs">
+                <Edit3 className="w-4 h-4 mr-1.5" /> Edit Opportunity
               </Button>
             </Link>
-            <Link href="/company/applications">
-              <Button className="text-xs font-semibold flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" />
-                Review Applications ({opp.applicantsCount})
-              </Button>
-            </Link>
-          </div>
+          )}
         </div>
 
-        {/* Opportunity Overview Metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="p-5">
-            <p className="text-xs text-slate-500 font-medium uppercase">Compensation</p>
-            <p className="text-xl font-bold text-slate-900">{opp.stipend}</p>
+        {loading ? (
+          <Card className="p-12 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </Card>
-          <Card className="p-5">
-            <p className="text-xs text-slate-500 font-medium uppercase">Duration</p>
-            <p className="text-xl font-bold text-slate-900">{opp.duration}</p>
+        ) : error ? (
+          <Card className="p-6 border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </Card>
-          <Card className="p-5">
-            <p className="text-xs text-slate-500 font-medium uppercase">Applicants</p>
-            <p className="text-xl font-bold text-blue-600">{opp.applicantsCount} Total</p>
-          </Card>
-          <Card className="p-5">
-            <p className="text-xs text-slate-500 font-medium uppercase">Deadline</p>
-            <p className="text-xl font-bold text-slate-900">{opp.deadline}</p>
-          </Card>
-        </div>
-
-        {/* Two-Column Grid: Details & Inflowing Applicants */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Details (2 cols) */}
-          <div className="lg:col-span-2 space-y-6">
+        ) : opp && (
+          <div className="space-y-6">
             <Card className="p-6 space-y-4">
-              <h2 className="text-base font-bold text-slate-900">Job Description</h2>
-              <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
-                {opp.description}
-              </p>
-            </Card>
-
-            <Card className="p-6 space-y-4">
-              <h2 className="text-base font-bold text-slate-900">Key Responsibilities</h2>
-              <ul className="space-y-2 text-xs text-slate-600">
-                {opp.responsibilities.map((r, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span>{r}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-
-            <Card className="p-6 space-y-4">
-              <h2 className="text-base font-bold text-slate-900">Target Skill Stack</h2>
-              <div className="flex flex-wrap gap-2">
-                {opp.requiredSkills.map((s) => (
-                  <span key={s} className="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-100 rounded-lg text-xs font-semibold">
-                    {s}
-                  </span>
-                ))}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900">{opp.title}</h1>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                    <span className="flex items-center gap-1"><Briefcase className="w-3.5 h-3.5" /> {opp.type}</span>
+                    <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {opp.location} ({opp.workplaceType})</span>
+                  </div>
+                </div>
+                <Badge variant={opp.status === 'PUBLISHED' ? 'success' : 'outline'}>
+                  {opp.status}
+                </Badge>
               </div>
+              <p className="text-sm text-slate-700 whitespace-pre-line">{opp.description}</p>
+              {Array.isArray(opp.skills) && opp.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-2">
+                  {opp.skills.map((s) => (
+                    <Badge key={s} variant="outline" className="text-[11px]">{s}</Badge>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-primary" /> Applicants ({applications.length})
+                </h2>
+                <Link href="/company/applications" className="text-xs font-semibold text-primary hover:underline">
+                  Open Full Inbox
+                </Link>
+              </div>
+              {applications.length === 0 ? (
+                <p className="text-xs text-slate-500">No applications received for this opportunity yet.</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {applications.map((app) => {
+                    const p = app.student?.profile;
+                    const name = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : 'Applicant';
+                    return (
+                      <div key={app.id} className="py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">{name}</p>
+                          <p className="text-[11px] text-slate-500">Status: {app.status}</p>
+                        </div>
+                        <Link href={`/company/applications/${app.id}`}>
+                          <Button variant="outline" size="sm" className="text-xs">View Dossier</Button>
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </Card>
           </div>
-
-          {/* Applicant Queue (1 col) */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">Recent Applicants</h2>
-              <Link href="/company/applications" className="text-xs text-primary font-semibold hover:underline">
-                View All
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {applicants.map((cand) => (
-                <Card key={cand.id} className="p-4 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative w-10 h-10 rounded-full overflow-hidden border border-border">
-                      <Image
-                        src={cand.avatar}
-                        alt={cand.name}
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-bold text-xs text-slate-900 truncate">{cand.name}</h4>
-                      <p className="text-[11px] text-slate-500 truncate">{cand.title}</p>
-                    </div>
-                    <Badge variant="success" className="text-[10px]">
-                      {cand.matchScore}%
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-border text-[11px]">
-                    <span className="text-slate-400">Stage: <strong className="text-slate-700">{cand.stage}</strong></span>
-                    <Link href={`/company/applications/${cand.id}`} className="text-primary font-semibold hover:underline flex items-center gap-1">
-                      Review
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </DashboardShell>
   );
 }
-

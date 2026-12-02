@@ -1,4 +1,5 @@
 import * as courseService from '../services/course.service.js';
+import { recordAuditEvent } from '../services/audit.service.js';
 import { sanitizeQueryString } from '../utils/validation.js';
 
 export async function listCourses(req, res, next) {
@@ -158,6 +159,15 @@ export async function submitForReview(req, res, next) {
 export async function reviewDecision(req, res, next) {
   try {
     const course = await courseService.reviewCourseDecision(req.params.id, req.validatedBody);
+    await recordAuditEvent({
+      actorId: req.user?.id || null,
+      actorRole: req.user?.role || 'ADMIN',
+      action: req.validatedBody.status === 'APPROVED' ? 'COURSE_APPROVED' : 'COURSE_REJECTED',
+      category: 'COURSE_MODERATION',
+      targetType: 'Course',
+      targetId: req.params.id,
+      metadata: { status: req.validatedBody.status },
+    });
     return res.status(200).json({ success: true, message: `Course status updated to ${req.validatedBody.status}`, data: course });
   } catch (err) {
     next(err);

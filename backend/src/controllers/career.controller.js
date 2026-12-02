@@ -1,4 +1,5 @@
 import * as careerService from '../services/career.service.js';
+import { recordAuditEvent } from '../services/audit.service.js';
 import { sanitizeQueryString } from '../utils/validation.js';
 
 function cleanParam(val) {
@@ -433,6 +434,15 @@ export async function moderateOpportunity(req, res, next) {
     const { id } = req.params;
     const { status, isOpen } = req.body;
     const opp = await careerService.moderateOpportunity(id, { status, isOpen });
+    await recordAuditEvent({
+      actorId: req.user?.id || null,
+      actorRole: req.user?.role || 'ADMIN',
+      action: 'OPPORTUNITY_MODERATED',
+      category: 'CAREER_MODERATION',
+      targetType: 'Opportunity',
+      targetId: id,
+      metadata: { status, isOpen },
+    });
     return res.status(200).json({ success: true, message: 'Opportunity moderation updated', data: opp });
   } catch (err) {
     next(err);

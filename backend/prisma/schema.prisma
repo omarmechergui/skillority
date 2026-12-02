@@ -133,6 +133,19 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 }
 
+model EmailVerificationToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+}
+
 model RefreshToken {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   userId    String   @db.ObjectId
@@ -515,4 +528,54 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model SavedCandidate {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  companyId String   @db.ObjectId
+  studentId String   @db.ObjectId
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, studentId])
+  @@index([companyId, createdAt])
+}
+
+model SavedOpportunity {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId     String   @db.ObjectId
+  opportunityId String   @db.ObjectId
+  createdAt     DateTime @default(now())
+
+  @@unique([studentId, opportunityId])
+  @@index([studentId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  actorId    String?  @db.ObjectId
+  actorRole  String?
+  action     String
+  category   String
+  targetType String?
+  targetId   String?
+  status     String   @default("SUCCESS")
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([category, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model UserSettings {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId             String   @unique @db.ObjectId
+  language           String   @default("en")
+  timezone           String   @default("UTC")
+  emailNotifications Boolean  @default(true)
+  inAppNotifications Boolean  @default(true)
+  profileVisibility  String   @default("PUBLIC")
+  preferences        Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

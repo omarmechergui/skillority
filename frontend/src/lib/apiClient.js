@@ -64,13 +64,10 @@ async function refreshAccessToken() {
     const payload = await res.json();
     const newAccessToken = payload?.data?.accessToken;
 
-    if (newAccessToken && typeof window !== 'undefined') {
-      localStorage.setItem('skillority_token', newAccessToken);
-      if (payload.data.user) {
-        localStorage.setItem('skillority_user', JSON.stringify(payload.data.user));
-      }
+    if (payload?.data?.user && typeof window !== 'undefined') {
+      localStorage.setItem('skillority_user', JSON.stringify(payload.data.user));
     }
-    return newAccessToken;
+    return newAccessToken || true;
   } catch (err) {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('skillority_token');
@@ -101,8 +98,11 @@ export async function apiRequest(endpoint, options = {}) {
     ...headers,
   };
 
-  // Attach token if present
-  if (requiresAuth && typeof window !== 'undefined') {
+  // Cookie-first auth in browser; allow explicit Bearer fallback only in Node/test harnesses
+  const isNodeTestEnv =
+    typeof process !== 'undefined' &&
+    (process.env.NODE_ENV === 'test' || typeof document === 'undefined');
+  if (requiresAuth && typeof window !== 'undefined' && !requestHeaders['Authorization'] && isNodeTestEnv) {
     const token = localStorage.getItem('skillority_token');
     if (token) {
       requestHeaders['Authorization'] = `Bearer ${token}`;

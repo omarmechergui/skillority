@@ -33,6 +33,18 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
 });
 
+export const verifyEmailSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Verification code must be a 6-digit number'),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
+});
+
 export const resetPasswordSchema = z.object({
   token: z.string().min(10, 'Reset token is required'),
   newPassword: z

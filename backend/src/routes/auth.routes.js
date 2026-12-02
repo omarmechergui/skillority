@@ -8,6 +8,8 @@ import {
   refresh,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  resendVerification,
   getMe,
 } from '../controllers/auth.controller.js';
 import {
@@ -29,6 +31,8 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
   inviteInstructorSchema,
   acceptInstructorInviteSchema,
   studentOnboardingSchema,
@@ -79,6 +83,8 @@ router.post('/logout', logout);
 router.post('/refresh', refreshLimiter, refresh);
 router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), forgotPassword);
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), resetPassword);
+router.post('/verify-email', authLimiter, validate(verifyEmailSchema), verifyEmail);
+router.post('/resend-verification', authLimiter, validate(resendVerificationSchema), resendVerification);
 
 // -------------------------------------------------------------
 // INSTRUCTOR INVITATION ROUTES (Critical Business Rule)
